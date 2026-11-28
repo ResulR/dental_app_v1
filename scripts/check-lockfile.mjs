@@ -8,6 +8,14 @@ const LINKS = new Map([
   ["node_modules/@dental-lab/contracts", "packages/contracts"],
 ]);
 
+function canonicalSha512(value) {
+  if (typeof value !== "string" || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(value))
+    return false;
+  const encoded = value.slice(7);
+  const digest = Buffer.from(encoded, "base64");
+  return digest.length === 64 && digest.toString("base64") === encoded;
+}
+
 // Refuse redirected archive sources and missing SRI before npm ci. This is a
 // lockfile policy check, not a vulnerability scan or publisher attestation.
 export function checkLockfile(lock) {
@@ -33,8 +41,7 @@ export function checkLockfile(lock) {
     if (
       typeof entry.resolved !== "string" ||
       !/^https:\/\/registry\.npmjs\.org\/[^?#]+\.tgz$/.test(entry.resolved) ||
-      typeof entry.integrity !== "string" ||
-      !/^sha512-[A-Za-z0-9+/]+={0,2}$/.test(entry.integrity)
+      !canonicalSha512(entry.integrity)
     )
       throw new Error("LOCKFILE_SOURCE_INVALID");
   }

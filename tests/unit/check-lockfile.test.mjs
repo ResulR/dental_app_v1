@@ -32,3 +32,15 @@ test("rejects missing integrity and redirected workspace links", () => {
     "packages/contracts";
   expect(() => checkLockfile(changed)).toThrow("LOCKFILE_LINK_INVALID");
 });
+
+test("rejects truncated, malformed and noncanonical SHA-512 integrity values", () => {
+  for (const integrity of [
+    "sha512-A",
+    "sha512-" + "A".repeat(85) + "B==",
+    "sha512-" + "!".repeat(86) + "==",
+  ]) {
+    const changed = clone();
+    changed.packages[packageName].integrity = integrity;
+    expect(() => checkLockfile(changed)).toThrow("LOCKFILE_SOURCE_INVALID");
+  }
+});

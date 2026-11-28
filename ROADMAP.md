@@ -3163,7 +3163,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
 ### 18.4 — Auditer dépendances, secrets et supply chain
-- **Statut :** ◐ Garde lockfile et audit hors ligne partiels — revue complète différée
+- **Statut :** ◐ Garde lockfile renforcée : source HTTPS attendue et intégrité SHA-512 canonique complète vérifiées avant installation ; lockfile courant accepté et valeurs tronquées ou non canoniques refusées par tests ciblés. Ceci ne prouve ni contenu téléchargé, ni vulnérabilités, ni provenance de l’éditeur ; audit hors ligne et revue complète différés.
 - **Priorité :** Critique
 - **Catégorie / type :** Sécurité / performance
 - **Zone concernée :** Sécurité, fiabilité et performances
