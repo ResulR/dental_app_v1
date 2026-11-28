@@ -47,6 +47,15 @@ export async function exitMaintenance({
     throw new Error("REVISION_CONFLICT");
   if (!before.active)
     return { kind: "already_inactive", revision: before.revision };
+  const reconcile = async () => {
+    // A response may be lost after commit, including an HTTP error or invalid body.
+    // Reading state does not prove which actor changed it; never repeat the PUT.
+    const after = await state();
+    return {
+      kind: after.active ? "uncertain_active" : "uncertain_inactive",
+      revision: after.revision,
+    };
+  };
   let response;
   try {
     response = await request(new URL("/api/v1/maintenance/state", url), {
@@ -63,16 +72,20 @@ export async function exitMaintenance({
       signal: globalThis.AbortSignal.timeout(7000),
     });
   } catch {
-    // An uncertain response is reconciled by reading the durable state.
-    // Never repeat the PUT automatically.
-    const after = await state();
-    return {
-      kind: after.active ? "uncertain_active" : "uncertain_inactive",
-      revision: after.revision,
-    };
+    return reconcile();
   }
-  if (!response.ok) throw new Error(`UPDATE_HTTP_${response.status}`);
-  const result = await response.json();
+  if (!response.ok) {
+    if (response.status === 409) throw new Error("REVISION_CONFLICT");
+    if (response.status === 401 || response.status === 403)
+      throw new Error(`UPDATE_HTTP_${response.status}`);
+    return reconcile();
+  }
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    return reconcile();
+  }
   const after = await state();
   if (
     result.kind !== "applied" ||

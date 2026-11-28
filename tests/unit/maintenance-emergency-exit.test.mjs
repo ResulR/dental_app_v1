@@ -114,3 +114,56 @@ test("reject non-TLS origin, invalid credential and ambiguous active response", 
     await exitMaintenance({ origin, token, expectedRevision: 4, request }),
   ).toEqual({ kind: "uncertain_active", revision: 4 });
 });
+
+test("ambiguous HTTP error or invalid reply is reconciled without a second update", async () => {
+  for (const failure of ["http", "body"]) {
+    const f = fixture();
+    const request = async (url, options) => {
+      const result = await f.request(url, options);
+      if (options.method !== "PUT") return result;
+      return failure === "http"
+        ? { ok: false, status: 503 }
+        : {
+            ok: true,
+            json: async () => {
+              throw new Error("truncated");
+            },
+          };
+    };
+    expect(
+      await exitMaintenance({ origin, token, expectedRevision: 4, request }),
+    ).toEqual({ kind: "uncertain_inactive", revision: 5 });
+    expect(f.calls.filter(({ method }) => method === "PUT")).toHaveLength(1);
+  }
+});
+
+test("API or database unavailable before state read never sends an update", async () => {
+  const calls = [];
+  await expect(
+    exitMaintenance({
+      origin,
+      token,
+      expectedRevision: 4,
+      request: async (_url, options) => {
+        calls.push(options.method ?? "GET");
+        throw new Error("unavailable");
+      },
+    }),
+  ).rejects.toThrow("unavailable");
+  expect(calls).toEqual(["GET"]);
+});
+
+test("concurrent owner update yields a revision conflict, never an automatic retry", async () => {
+  const f = fixture();
+  const request = async (url, options) => {
+    if (options.method === "PUT") {
+      f.calls.push({ method: "PUT" });
+      return { ok: false, status: 409 };
+    }
+    return f.request(url, options);
+  };
+  await expect(
+    exitMaintenance({ origin, token, expectedRevision: 4, request }),
+  ).rejects.toThrow("REVISION_CONFLICT");
+  expect(f.calls.filter(({ method }) => method === "PUT")).toHaveLength(1);
+});
