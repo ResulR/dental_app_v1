@@ -14,6 +14,7 @@ import {
 } from "../orders/index.js";
 import type { EffectivePermissionsSchema } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
+import { mergeNoticePage, advanceNoticeCursor } from "./notice-pagination.js";
 type Page = ReturnType<typeof InternalNoticePageSchema.parse>;
 type Item = Page["items"][number];
 async function post(path: string, body: unknown, signal?: AbortSignal) {
@@ -116,20 +117,17 @@ export function InternalNoticePanel({
       if (!current) return;
       epoch = requestEpoch.current;
       let cursor = current;
-      const items = [...current.items];
+      let items = [...current.items];
+      const visited = new Set<string>();
       const target = page.items.length + 50;
-      while (
-        items.length < target &&
-        cursor.next_before_at &&
-        cursor.next_before_id
-      ) {
+      while (items.length < target && advanceNoticeCursor(visited, cursor)) {
         cursor = InternalNoticePageSchema.parse(
           await post("/api/v1/notifications/internal/list", {
             before_at: cursor.next_before_at,
             before_id: cursor.next_before_id,
           }),
         );
-        items.push(...cursor.items);
+        items = mergeNoticePage(items, cursor);
       }
       if (epoch !== requestEpoch.current) return;
       setPage({ ...cursor, unread_count: current.unread_count, items });
