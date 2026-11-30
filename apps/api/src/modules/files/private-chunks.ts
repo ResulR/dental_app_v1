@@ -65,6 +65,15 @@ export async function createPrivateChunkStore(
     throw new Error("PRIVATE_STORAGE_UNSAFE");
   return {
     verifyObject: objects.verifySealed,
+    async verifyPart(uploadId: string, part: Part) {
+      const name = path.join(directory, partName(uploadId, part.index));
+      try {
+        return (await digestFile(name, part.sizeBytes)) === part.sha256;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+        throw error;
+      }
+    },
     inspectObject: (...args: Parameters<typeof objects.inspectSealed>) =>
       objects.inspectSealed(...args),
     // Only call after a durable, terminal cleanup claim. Never delete objects.

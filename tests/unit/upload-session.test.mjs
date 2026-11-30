@@ -1,6 +1,6 @@
 import { test, expect } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, mkdir, chmod, readdir, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, chmod, readdir, rm, unlink } from "node:fs/promises";
 import path from "node:path";
 import { createPrivateChunkStore } from "../../apps/api/src/modules/files/private-chunks.ts";
 import { createUploadSessionController } from "../../apps/api/src/modules/files/upload-session.repository.ts";
@@ -802,3 +802,27 @@ test("inspection persists only matched synthetic evidence against the locked obj
     expect(db.state.session.state).toBe("verifying");
     expect(db.state.file.state).toBe("verifying");
   }));
+
+test("resume refuses a SQL receipt whose private chunk disappeared", async () => {
+  return fixture(async ({ root, controller }) => {
+    const opened = await controller.open(actor, 6);
+    const signal = new globalThis.AbortController().signal;
+    await controller.receive(
+      actor,
+      opened.uploadId,
+      0,
+      hash("abc"),
+      source("abc"),
+      signal,
+    );
+    expect(
+      (await controller.progress(actor, opened.uploadId)).receivedBytes,
+    ).toBe(3);
+    await unlink(
+      path.join(root, "chunks", opened.uploadId.toLowerCase() + ".0"),
+    );
+    await expect(controller.progress(actor, opened.uploadId)).rejects.toThrow(
+      "UPLOAD_CHUNK_RECONCILIATION_REQUIRED",
+    );
+  });
+});

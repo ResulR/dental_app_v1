@@ -2161,7 +2161,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
 ### 12.5 — Implémenter téléversement par fragments
-- **Statut :** ◐ Stockage et plan de reprise privés préparés — contrôle SQL/runtime différé
+- **Statut :** ◐ Stockage et plan de reprise privés préparés ; la progression vérifie maintenant sur disque chaque fragment annoncé par un reçu SQL et refuse une reprise incohérente sans effacer ce reçu. Tests synthétiques ; contrôle PostgreSQL/runtime différé.
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Fichiers privés et transferts

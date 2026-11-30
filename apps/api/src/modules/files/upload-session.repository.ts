@@ -325,12 +325,16 @@ export function createUploadSessionController(
       return db.transaction(async (tx) => {
         const row = await load(tx, actor, id, "FOR SHARE");
         if (!row) return { kind: "denied" as const };
+        const receipts = await parts(tx, id);
         const status = uploadProgress(
           Number(row.declared_size),
           Number(row.chunk_size),
-          await parts(tx, id),
+          receipts,
           policy.maxSegments,
         );
+        for (const part of receipts)
+          if (!(await store.verifyPart(id, part)))
+            throw new Error("UPLOAD_CHUNK_RECONCILIATION_REQUIRED");
         if (status.receivedBytes !== Number(row.received_bytes))
           throw new Error("UPLOAD_RECEIPT_INCONSISTENT");
         return {
