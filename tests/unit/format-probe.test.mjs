@@ -153,3 +153,26 @@ test("bounded ASCII STL validates facet grammar and finite vertices", async () =
     ),
   ).toBe("rejected");
 });
+
+test("PNG preliminary structure rejects palette after data, repeated palette and split IDAT", async () => {
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = pngChunk(
+    "IHDR",
+    Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 3, 0, 0, 0]),
+  );
+  const palette = pngChunk("PLTE", Buffer.from([0, 0, 0]));
+  const data = pngChunk("IDAT", Buffer.from([1]));
+  const end = pngChunk("IEND", Buffer.alloc(0));
+  expect(
+    await inspect(Buffer.concat([signature, ihdr, palette, data, end]), "png"),
+  ).toBe("candidate");
+  for (const chunks of [
+    [ihdr, data, palette, end],
+    [ihdr, palette, palette, data, end],
+    [ihdr, palette, data, pngChunk("tEXt", Buffer.from("x")), data, end],
+    [ihdr, data, end],
+  ])
+    expect(await inspect(Buffer.concat([signature, ...chunks]), "png")).toBe(
+      "rejected",
+    );
+});

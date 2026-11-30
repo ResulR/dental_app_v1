@@ -2098,7 +2098,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Complément 28/10 :** adaptateur filesystem non composé : répertoires privés préprovisionnés, noms UUID internes, création exclusive sans suivi de symlink, écriture en flux, scellement en lecture seule, abandon ciblé des temporaires non publiés. Tests synthétiques ; capacité, réconciliation durable, ACL binaire et téléchargement restent ouverts.
 
 ### 12.2 — Implémenter validation des formats fichiers
-- **Statut :** ◐ Filtre préliminaire de contenu — parsing complet et scan différés
+- **Statut :** ◐ Filtre préliminaire de contenu — ordre des blocs PNG durci (palette avant IDAT, unique ; IDAT contigus ; palette obligatoire en mode indexé), tests synthétiques. Ceci ne vaut toujours ni décodage complet ni innocuité ; parseur complet et scanner qualifié différés.
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Fichiers privés et transferts
@@ -3118,7 +3118,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 ## Chapitre 18 — Sécurité, fiabilité et performances
 
 ### 18.1 — Auditer autorisations de bout en bout
-- **Statut :** ◐ Partiel — reçu interne de téléchargement borné à la session de transfert de la bonne commande et du créateur du fichier ; contrôles ciblés des accès aux commandes, messages et brouillons, sans réception interclinique PostgreSQL. La pagination des avis internes déduplique maintenant les pages recoupées et arrête un curseur répété, sans élargir le périmètre serveur ; tests ciblés hors navigateur. Test négatif ciblé supplémentaire avec double SQL : une session révoquée n’atteint ni reçu ni mutation de brouillon et la recherche du reçu reste bornée au compte et à la clinique. Les commandes et brouillons examinés relisent l’identité dans leurs transactions ; aucune recette interclinique PostgreSQL nouvelle. Les autres parcours, rôles, temps réel et exports restent à auditer.
+- **Statut :** ◐ Partiel — reçu interne de téléchargement borné à la session de transfert de la bonne commande et du créateur du fichier ; contrôles ciblés des accès aux commandes, messages et brouillons, sans réception interclinique PostgreSQL. La pagination des avis internes déduplique maintenant les pages recoupées et arrête un curseur répété, sans élargir le périmètre serveur ; tests ciblés hors navigateur. Test négatif ciblé supplémentaire avec double SQL : une session révoquée n’atteint ni reçu ni mutation de brouillon et la recherche du reçu reste bornée au compte et à la clinique. Les commandes et brouillons examinés relisent l’identité dans leurs transactions ; aucune recette interclinique PostgreSQL nouvelle. Revue ciblée des transactions modification, annulation, retouche et dépôt : identité actuelle, clinique et versions verrouillées dans les chemins examinés ; aucun défaut confirmé, aucune recette PostgreSQL supplémentaire. Les autres parcours, rôles, temps réel et exports restent à auditer.
 - **Priorité :** Critique
 - **Catégorie / type :** Sécurité / performance
 - **Zone concernée :** Sécurité, fiabilité et performances

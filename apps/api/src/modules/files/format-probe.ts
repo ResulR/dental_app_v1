@@ -192,7 +192,10 @@ export async function inspectFileStructure(
     chunks = 0,
     image = false,
     data = false,
-    ended = false;
+    ended = false,
+    palette = false,
+    dataEnded = false,
+    indexed = false;
   while (offset + 12 <= sizeBytes && ++chunks <= 512) {
     const header = await bytesAt(file, 8, offset);
     if (header.length !== 8) return "rejected";
@@ -206,6 +209,13 @@ export async function inspectFileStructure(
       return "rejected";
     if (!image && (type !== "IHDR" || length !== 13)) return "rejected";
     if (image && type === "IHDR") return "rejected";
+    if (data && type !== "IDAT") dataEnded = true;
+    if (type === "IDAT" && dataEnded) return "rejected";
+    if (
+      type === "PLTE" &&
+      (palette || data || length === 0 || length % 3 !== 0 || length > 768)
+    )
+      return "rejected";
     if (
       !["IHDR", "PLTE", "IDAT", "IEND"].includes(type) &&
       type[0] === type[0]!.toUpperCase()
@@ -258,8 +268,11 @@ export async function inspectFileStructure(
       )
         return "rejected";
       image = true;
+      indexed = ihdr[9] === 3;
     }
+    if (type === "PLTE") palette = true;
     if (type === "IDAT") {
+      if (indexed && !palette) return "rejected";
       if (!length) return "rejected";
       data = true;
     }
