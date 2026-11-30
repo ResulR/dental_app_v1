@@ -219,3 +219,32 @@ test("delete copies prior version to a tombstone with a CAS guard", async () => 
     kind: "conflict",
   });
 });
+
+test("revoked session and foreign account cannot reach draft receipt or mutation", async () => {
+  const revoked = fixture({ denied: true });
+  const foreign = {
+    accountId: "10000000-0000-4000-8000-000000000099",
+    sessionId: actor.sessionId,
+  };
+  expect((await revoked.service.commit(foreign, input)).kind).toBe("denied");
+  expect(
+    revoked.calls.some(([sql]) => sql.includes("draft_sync_receipts")),
+  ).toBe(false);
+  expect(
+    revoked.calls.some(([sql]) => sql.includes("INSERT INTO public.drafts")),
+  ).toBe(false);
+  const session = revoked.calls.find(([sql]) =>
+    sql.includes("FROM public.sessions WHERE"),
+  );
+  expect(session[1]).toEqual([foreign.sessionId, foreign.accountId]);
+  const scoped = fixture();
+  await scoped.service.commit(foreign, input);
+  const receipt = scoped.calls.find(([sql]) =>
+    sql.includes("FROM public.draft_sync_receipts WHERE"),
+  );
+  expect(receipt[1]).toEqual([
+    foreign.accountId,
+    clinic,
+    input.idempotency_key,
+  ]);
+});
