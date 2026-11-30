@@ -2200,6 +2200,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 28/10 :** après reçus complets, transition transactionnelle vers verifying, assemblage privé puis objet file_objects verifying et file_id en transaction ; répétition avec reçu durable revérifie le binaire. Crash intermédiaire retourne reconciliation_required, aucun état ready ou téléchargement. Tests avec doubles, SQL réel non réceptionné.
 
+- **Complément 30/11 :** une finalisation revendiquée avant expiration conserve désormais le droit de lier son objet scellé à un reçu `verifying` après expiration pendant l’assemblage ; le rejeu retrouve ce même reçu. Test ciblé avec expiration entre assemblage et transaction, sans passage à ready. Réception PostgreSQL et crash avant liaison restent ouverts.
+
 - **Complément 28/10 :** parcours technique synthétique du contrôleur réel à l’inspection du binaire scellé puis refus d’association : ouverture, reçu, progression, assemblage, verdict structurel et état verifying. L’absence de scanner qualifié maintient le fichier hors état ready ; aucune route activée. Réception PostgreSQL et association effective restent ouvertes.
 
 ### 12.7 — Implémenter pauses pour saturation disque

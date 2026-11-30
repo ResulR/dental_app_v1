@@ -266,6 +266,7 @@ function database(patch = {}) {
           sql.startsWith("UPDATE public.upload_sessions") &&
           sql.includes("SET file_id")
         ) {
+          if (patch.expired && sql.includes("expires_at>statement_timestamp()")) return { rows: [] };
           draft.session.file_id = v[1];
           return { rows: [{ id: draft.session.id }] };
         }
@@ -401,6 +402,28 @@ test("clinic opens, resumes from SQL receipts, assembles privately, and reconcil
         )
       ).repeated,
     ).toBe(true);
+  }, flags);
+});
+test("expiry during a claimed assembly still records its private verifying receipt", async () => {
+  const flags = { expired: false };
+  return fixture(async ({ root, db, store }) => {
+    const controller = createUploadSessionController(db, {
+      ...store,
+      async assemble(...args) {
+        const sealed = await store.assemble(...args);
+        flags.expired = true;
+        return sealed;
+      },
+    }, policy(root));
+    const id = (await controller.open(actor, 3)).uploadId;
+    await controller.receive(actor, id, 0, hash("abc"), source("abc"), new globalThis.AbortController().signal);
+    const result = await controller.finalize(actor, id, hash("abc"), "synthetic.stl", "stl");
+    expect(result).toMatchObject({ kind: "awaiting_inspection", repeated: false });
+    expect(db.state.session.file_id).toBe(result.fileId);
+    expect(db.state.file.state).toBe("verifying");
+    expect(await readdir(path.join(root, "objects"))).toHaveLength(1);
+    expect(await controller.finalize(actor, id, hash("abc"), "synthetic.stl", "stl"))
+      .toMatchObject({ kind: "awaiting_inspection", fileId: result.fileId, repeated: true });
   }, flags);
 });
 test("foreign clinic, expiry, conflicting fragment and bad final hash fail closed", async () =>

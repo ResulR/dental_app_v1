@@ -685,7 +685,7 @@ export function createUploadSessionController(
         const updated = await tx.query(
           `UPDATE public.upload_sessions
           SET file_id=$2,revision=revision+1 WHERE id=$1 AND state='verifying'
-          AND file_id IS NULL AND expires_at>statement_timestamp() RETURNING id`,
+          AND file_id IS NULL RETURNING id`,
           [id, fileId],
         );
         if (updated.rows.length !== 1)
