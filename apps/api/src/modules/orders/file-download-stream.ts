@@ -12,7 +12,9 @@ export async function* readAuthorizedOrderFile(
   actor: Actor,
   request: unknown,
 ) {
-  const initial = await repository.authorize(actor, request);
+  // Keep one target for the entire stream, even if a caller mutates its input.
+  const target = structuredClone(request);
+  const initial = await repository.authorize(actor, target);
   if (initial.kind !== "authorized") throw new Error("PRIVATE_DOWNLOAD_DENIED");
   const expected = initial.receipt;
   for await (const block of store.readSealed(
@@ -20,7 +22,7 @@ export async function* readAuthorizedOrderFile(
     expected.sizeBytes,
     expected.sha256,
   )) {
-    const current = await repository.authorize(actor, request);
+    const current = await repository.authorize(actor, target);
     if (
       current.kind !== "authorized" ||
       current.receipt.objectKey !== expected.objectKey ||

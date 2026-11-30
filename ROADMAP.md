@@ -2260,6 +2260,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Complément 30/11 :** le lecteur privé interne fige la cible commande/version/fichier au début du flux et renouvelle l’autorisation de cette même cible à chaque bloc, même si l’appelant modifie ensuite son objet de requête. Test ciblé avec cible mutable ; route HTTP, scanner qualifié et réception réelle toujours absents.
+
 - **Complément 28/10 :** dépôt interne de décision de téléchargement pour une commande et sa version courante, association SQL, fichier/session ready, identité actuelle et permission files.download distincte pour le personnel. Port de lecture scellée en blocs avec vérification préalable SHA-256 testé sur fichiers synthétiques. Aucune route binaire ni accès public : scanner, parseurs complets, révocation durant flux et réception SQL restent ouverts ; statut ◐.
 
 ### 12.10 — Implémenter fichiers de suivi internes
