@@ -195,7 +195,9 @@ export async function inspectFileStructure(
     ended = false,
     palette = false,
     dataEnded = false,
-    indexed = false;
+    indexed = false,
+    colorType = 0,
+    bitDepth = 0;
   while (offset + 12 <= sizeBytes && ++chunks <= 512) {
     const header = await bytesAt(file, 8, offset);
     if (header.length !== 8) return "rejected";
@@ -268,9 +270,19 @@ export async function inspectFileStructure(
       )
         return "rejected";
       image = true;
-      indexed = ihdr[9] === 3;
+      colorType = ihdr[9]!;
+      bitDepth = ihdr[8]!;
+      indexed = colorType === 3;
     }
-    if (type === "PLTE") palette = true;
+    if (type === "PLTE") {
+      if (
+        colorType === 0 ||
+        colorType === 4 ||
+        (indexed && length / 3 > 2 ** bitDepth)
+      )
+        return "rejected";
+      palette = true;
+    }
     if (type === "IDAT") {
       if (indexed && !palette) return "rejected";
       if (!length) return "rejected";

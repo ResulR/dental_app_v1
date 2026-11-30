@@ -176,3 +176,25 @@ test("PNG preliminary structure rejects palette after data, repeated palette and
       "rejected",
     );
 });
+
+test("PNG preliminary palette respects grayscale and indexed bit depth", async () => {
+  const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const palette = pngChunk("PLTE", Buffer.alloc(9));
+  const data = pngChunk("IDAT", Buffer.from([1]));
+  const end = pngChunk("IEND", Buffer.alloc(0));
+  for (const [depth, color] of [
+    [8, 0],
+    [1, 3],
+  ]) {
+    const ihdr = pngChunk(
+      "IHDR",
+      Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, depth, color, 0, 0, 0]),
+    );
+    expect(
+      await inspect(
+        Buffer.concat([signature, ihdr, palette, data, end]),
+        "png",
+      ),
+    ).toBe("rejected");
+  }
+});

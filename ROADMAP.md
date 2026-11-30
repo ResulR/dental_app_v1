@@ -2098,7 +2098,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Complément 28/10 :** adaptateur filesystem non composé : répertoires privés préprovisionnés, noms UUID internes, création exclusive sans suivi de symlink, écriture en flux, scellement en lecture seule, abandon ciblé des temporaires non publiés. Tests synthétiques ; capacité, réconciliation durable, ACL binaire et téléchargement restent ouverts.
 
 ### 12.2 — Implémenter validation des formats fichiers
-- **Statut :** ◐ Filtre préliminaire de contenu — ordre des blocs PNG durci (palette avant IDAT, unique ; IDAT contigus ; palette obligatoire en mode indexé), tests synthétiques. Ceci ne vaut toujours ni décodage complet ni innocuité ; parseur complet et scanner qualifié différés.
+- **Statut :** ◐ Filtre préliminaire de contenu — ordre des blocs PNG durci (palette avant IDAT, unique ; IDAT contigus ; palette obligatoire en mode indexé, nombre de couleurs borné par profondeur et palette interdite en niveaux de gris), tests synthétiques. Ceci ne vaut toujours ni décodage complet ni innocuité ; parseur complet et scanner qualifié différés.
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Fichiers privés et transferts
