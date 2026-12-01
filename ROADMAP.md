@@ -2206,6 +2206,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 01/12 :** migration 0028 préparée, non appliquée : l’intention de finalisation (hash, nom, format, clé opaque et politique) est inscrite sur la session sous verrou avant assemblage. Un reçu `verifying` sans `file_id` reprend la même intention, vérifie l’objet scellé existant ou assemble sous la même clé, puis lie le reçu ; contradictions refusées. Test synthétique de crash après scellement sans double objet. PostgreSQL réel, crash pendant écriture et politique de rétention restent à réceptionner.
 
+- **Complément 02/12 :** la reprise de finalisation consulte désormais la quarantaine pour la clé durable 0028 après absence d’objet scellé ; si un temporaire existe, elle refuse l’assemblage concurrent et conserve les preuves sans suppression. Test synthétique de crash pendant écriture, refus, puis reprise après retrait explicite dans la seule fixture. Aucun critère de fin d’activité durable ni nettoyage d’objet temporisé inventé ; réception PostgreSQL différée.
+
 ### 12.7 — Implémenter pauses pour saturation disque
 - **Statut :** ◐ Garde de capacité explicite — réservation durable différée
 - **Priorité :** Haute

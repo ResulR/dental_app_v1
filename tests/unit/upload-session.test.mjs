@@ -965,3 +965,45 @@ test("durable abort cleans only its partial private writes and preserves foreign
     });
     expect(await readdir(chunks)).toEqual([foreign]);
   }));
+
+test("pending assembly with durable intent refuses replacement and preserves quarantine evidence", async () =>
+  fixture(async ({ root, db, store }) => {
+    const interrupted = createUploadSessionController(
+      db,
+      {
+        ...store,
+        async assemble() {
+          throw new Error("SIMULATED_CRASH_BEFORE_ASSEMBLY");
+        },
+      },
+      policy(root),
+    );
+    const id = (await interrupted.open(actor, 3)).uploadId;
+    await interrupted.receive(
+      actor,
+      id,
+      0,
+      hash("abc"),
+      source("abc"),
+      new globalThis.AbortController().signal,
+    );
+    await expect(
+      interrupted.finalize(actor, id, hash("abc"), "file.stl", "stl"),
+    ).rejects.toThrow("SIMULATED_CRASH_BEFORE_ASSEMBLY");
+    const pending = path.join(
+      root,
+      "quarantine",
+      db.state.session.finalization_object_key,
+    );
+    await writeFile(pending, "a", { mode: 0o600 });
+    const controller = createUploadSessionController(db, store, policy(root));
+    expect(
+      await controller.finalize(actor, id, hash("abc"), "file.stl", "stl"),
+    ).toEqual({ kind: "reconciliation_required" });
+    expect(await readdir(path.join(root, "quarantine"))).toHaveLength(1);
+    expect(db.state.session.file_id).toBeNull();
+    await unlink(pending); // synthetic interruption cleanup; no runtime deletion path
+    expect(
+      await controller.finalize(actor, id, hash("abc"), "file.stl", "stl"),
+    ).toMatchObject({ kind: "awaiting_inspection", repeated: false });
+  }));

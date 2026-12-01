@@ -65,6 +65,7 @@ export async function createPrivateChunkStore(
     throw new Error("PRIVATE_STORAGE_UNSAFE");
   return {
     verifyObject: objects.verifySealed,
+    hasPendingObject: objects.hasPending,
     async verifyPart(uploadId: string, part: Part) {
       const name = path.join(directory, partName(uploadId, part.index));
       try {

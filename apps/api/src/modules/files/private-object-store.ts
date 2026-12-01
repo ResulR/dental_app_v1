@@ -52,6 +52,20 @@ export async function createPrivateObjectStore(
     throw new Error("PRIVATE_STORAGE_UNSAFE");
   return {
     // Only for a key obtained from an authoritative, authorized DB receipt.
+    async hasPending(objectKey: string) {
+      if (!/^[0-9a-f]{64}$/.test(objectKey))
+        throw new Error("PRIVATE_OBJECT_IDENTIFIER");
+      const pending = await lstat(path.join(quarantine, objectKey)).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === "ENOENT") return null;
+          throw error;
+        },
+      );
+      if (!pending) return false;
+      if (!pending.isFile() || pending.isSymbolicLink())
+        throw new Error("PRIVATE_OBJECT_CONFLICT");
+      return true;
+    },
     // Returns no bytes or path, and cannot grant download access.
     async verifySealed(objectKey: string, sizeBytes: number, sha256: string) {
       if (!/^[0-9a-f]{64}$/.test(objectKey) || !/^[0-9a-f]{64}$/.test(sha256))

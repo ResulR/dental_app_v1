@@ -710,6 +710,8 @@ export function createUploadSessionController(
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
       }
+      if (!recovered && (await store.hasPendingObject(claim.objectKey)))
+        return { kind: "reconciliation_required" as const };
       const sealed = recovered
         ? {
             objectKey: claim.objectKey,
