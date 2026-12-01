@@ -712,13 +712,14 @@ export function createUploadSessionController(
       }
       if (!recovered && (await store.hasPendingObject(claim.objectKey)))
         return { kind: "reconciliation_required" as const };
-      const sealed = recovered
-        ? {
-            objectKey: claim.objectKey,
-            sizeBytes: claim.sizeBytes,
-            sha256: expected,
-          }
-        : await store.assemble(
+      let sealed = {
+        objectKey: claim.objectKey,
+        sizeBytes: claim.sizeBytes,
+        sha256: expected,
+      };
+      if (!recovered) {
+        try {
+          sealed = await store.assemble(
             id,
             claim.sizeBytes,
             claim.chunkSize,
@@ -728,6 +729,14 @@ export function createUploadSessionController(
             undefined,
             claim.objectKey,
           );
+        } catch (error) {
+          // Another assembler may have claimed this exclusive quarantine name
+          // after the presence check. No object is replaced or discarded.
+          if ((error as NodeJS.ErrnoException).code === "EEXIST")
+            return { kind: "reconciliation_required" as const };
+          throw error;
+        }
+      }
       return db.transaction(async (tx) => {
         const row = await load(tx, actor, id, "FOR UPDATE");
         if (

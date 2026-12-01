@@ -1007,3 +1007,32 @@ test("pending assembly with durable intent refuses replacement and preserves qua
       await controller.finalize(actor, id, hash("abc"), "file.stl", "stl"),
     ).toMatchObject({ kind: "awaiting_inspection", repeated: false });
   }));
+
+test("concurrent exclusive object claim is reported for manual reconciliation", async () =>
+  fixture(async ({ root, db, store }) => {
+    const controller = createUploadSessionController(
+      db,
+      {
+        ...store,
+        async assemble() {
+          const error = new Error("already claimed");
+          error.code = "EEXIST";
+          throw error;
+        },
+      },
+      policy(root),
+    );
+    const id = (await controller.open(actor, 3)).uploadId;
+    await controller.receive(
+      actor,
+      id,
+      0,
+      hash("abc"),
+      source("abc"),
+      new globalThis.AbortController().signal,
+    );
+    expect(
+      await controller.finalize(actor, id, hash("abc"), "file.stl", "stl"),
+    ).toEqual({ kind: "reconciliation_required" });
+    expect(db.state.session.file_id).toBeNull();
+  }));
