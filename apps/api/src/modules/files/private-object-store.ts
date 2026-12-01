@@ -181,8 +181,10 @@ export async function createPrivateObjectStore(
         await handle.close();
       }
     },
-    async create() {
-      const objectKey = randomBytes(32).toString("hex");
+    async create(key?: string) {
+      if (key !== undefined && !/^[0-9a-f]{64}$/.test(key))
+        throw new Error("PRIVATE_OBJECT_IDENTIFIER");
+      const objectKey = key ?? randomBytes(32).toString("hex");
       const temporary = path.join(quarantine, objectKey);
       const final = path.join(objects, objectKey);
       const writer = await open(

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type {
   createApplicationDatabase,
   DatabaseExecutor,
@@ -31,6 +31,11 @@ type Session = {
   revision: string;
   state: string;
   file_id: string | null;
+  finalization_sha256: string | null;
+  finalization_filename: string | null;
+  finalization_format: string | null;
+  finalization_object_key: string | null;
+  finalization_storage_policy_version: string | null;
 };
 const sha = /^[0-9a-f]{64}$/;
 function assertPolicy(p: Policy) {
@@ -62,7 +67,10 @@ async function load(
   if (!clinicId) return null;
   const r = await tx.query<Session>(
     `SELECT clinic_id,declared_size::text,chunk_size::text,
-    received_bytes::text,revision::text,state,file_id FROM public.upload_sessions
+    received_bytes::text,revision::text,state,file_id,
+    encode(finalization_sha256,'hex') AS finalization_sha256,
+    finalization_filename,finalization_format,finalization_object_key,
+    finalization_storage_policy_version FROM public.upload_sessions
     WHERE id=$1 AND account_id=$2 AND clinic_id=$3 AND intended_kind='initial_order'
       AND intended_order_id IS NULL AND intended_conversation_id IS NULL
       AND (expires_at>statement_timestamp() OR state IN ('verifying','aborted')) ${lock}`,
@@ -590,7 +598,41 @@ export function createUploadSessionController(
         const row = await load(tx, actor, id, "FOR UPDATE");
         if (!row) return { kind: "denied" as const };
         if (row.state === "verifying") {
-          if (!row.file_id) return { kind: "reconciliation_required" as const };
+          if (!row.file_id) {
+            if (
+              !row.finalization_sha256 ||
+              !row.finalization_object_key ||
+              row.finalization_sha256 !== expected ||
+              row.finalization_filename !== filename ||
+              row.finalization_format !== format
+            )
+              return {
+                kind: row.finalization_sha256
+                  ? ("conflict" as const)
+                  : ("reconciliation_required" as const),
+              };
+            const manifest = await parts(tx, id);
+            const plan = uploadProgress(
+              Number(row.declared_size),
+              Number(row.chunk_size),
+              manifest,
+              policy.maxSegments,
+            );
+            if (
+              !plan.complete ||
+              plan.receivedBytes !== Number(row.received_bytes)
+            )
+              throw new Error("UPLOAD_RECEIPT_INCONSISTENT");
+            return {
+              kind: "claimed" as const,
+              clinicId: row.clinic_id,
+              sizeBytes: Number(row.declared_size),
+              chunkSize: Number(row.chunk_size),
+              manifest,
+              objectKey: row.finalization_object_key,
+              storagePolicyVersion: row.finalization_storage_policy_version,
+            };
+          }
           const file = await tx.query(
             "SELECT object_key,size_bytes::text,encode(content_sha256,'hex') AS sha256,state,filename_original,format FROM public.file_objects WHERE id=$1 AND clinic_id=$2 FOR SHARE",
             [row.file_id, row.clinic_id],
@@ -621,11 +663,23 @@ export function createUploadSessionController(
         );
         if (!plan.complete || plan.receivedBytes !== Number(row.received_bytes))
           return { kind: "incomplete" as const, missing: plan.missing };
+        const objectKey = randomBytes(32).toString("hex");
         const updated = await tx.query(
           `UPDATE public.upload_sessions
-          SET state='verifying',revision=revision+1 WHERE id=$1 AND revision=$2
+          SET state='verifying',revision=revision+1,
+              finalization_sha256=decode($3,'hex'),finalization_filename=$4,
+              finalization_format=$5,finalization_object_key=$6,
+              finalization_storage_policy_version=$7 WHERE id=$1 AND revision=$2
           AND state IN ('initialized','receiving') AND expires_at>statement_timestamp() RETURNING id`,
-          [id, row.revision],
+          [
+            id,
+            row.revision,
+            expected,
+            filename,
+            format,
+            objectKey,
+            policy.storagePolicyVersion,
+          ],
         );
         if (updated.rows.length !== 1)
           throw new Error("UPLOAD_FINALIZE_CONFLICT");
@@ -635,6 +689,8 @@ export function createUploadSessionController(
           sizeBytes: Number(row.declared_size),
           chunkSize: Number(row.chunk_size),
           manifest,
+          objectKey,
+          storagePolicyVersion: policy.storagePolicyVersion,
         };
       });
       if (claim.kind === "existing") {
@@ -646,22 +702,42 @@ export function createUploadSessionController(
         };
       }
       if (claim.kind !== "claimed") return claim;
-      // Crash after claim retains verifying/file_id NULL for manual reconciliation.
-      const sealed = await store.assemble(
-        id,
-        claim.sizeBytes,
-        claim.chunkSize,
-        policy.maxSegments,
-        claim.manifest,
-        expected,
-      );
+      // A sealed object from a lost response is verified before any new assembly.
+      let recovered = false;
+      try {
+        await store.verifyObject(claim.objectKey, claim.sizeBytes, expected);
+        recovered = true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      const sealed = recovered
+        ? {
+            objectKey: claim.objectKey,
+            sizeBytes: claim.sizeBytes,
+            sha256: expected,
+          }
+        : await store.assemble(
+            id,
+            claim.sizeBytes,
+            claim.chunkSize,
+            policy.maxSegments,
+            claim.manifest,
+            expected,
+            undefined,
+            claim.objectKey,
+          );
       return db.transaction(async (tx) => {
         const row = await load(tx, actor, id, "FOR UPDATE");
         if (
           !row ||
           row.state !== "verifying" ||
           row.file_id !== null ||
-          row.clinic_id !== claim.clinicId
+          row.clinic_id !== claim.clinicId ||
+          row.finalization_sha256 !== expected ||
+          row.finalization_filename !== filename ||
+          row.finalization_format !== format ||
+          row.finalization_object_key !== claim.objectKey ||
+          row.finalization_storage_policy_version !== claim.storagePolicyVersion
         )
           return { kind: "reconciliation_required" as const };
         const fileId = randomUUID();
@@ -679,7 +755,7 @@ export function createUploadSessionController(
             format,
             sealed.sizeBytes,
             sealed.sha256,
-            policy.storagePolicyVersion,
+            claim.storagePolicyVersion,
           ],
         );
         const updated = await tx.query(

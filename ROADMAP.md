@@ -2204,6 +2204,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 28/10 :** parcours technique synthétique du contrôleur réel à l’inspection du binaire scellé puis refus d’association : ouverture, reçu, progression, assemblage, verdict structurel et état verifying. L’absence de scanner qualifié maintient le fichier hors état ready ; aucune route activée. Réception PostgreSQL et association effective restent ouvertes.
 
+- **Complément 01/12 :** migration 0028 préparée, non appliquée : l’intention de finalisation (hash, nom, format, clé opaque et politique) est inscrite sur la session sous verrou avant assemblage. Un reçu `verifying` sans `file_id` reprend la même intention, vérifie l’objet scellé existant ou assemble sous la même clé, puis lie le reçu ; contradictions refusées. Test synthétique de crash après scellement sans double objet. PostgreSQL réel, crash pendant écriture et politique de rétention restent à réceptionner.
+
 ### 12.7 — Implémenter pauses pour saturation disque
 - **Statut :** ◐ Garde de capacité explicite — réservation durable différée
 - **Priorité :** Haute

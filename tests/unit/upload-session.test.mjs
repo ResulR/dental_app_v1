@@ -225,6 +225,11 @@ function database(patch = {}) {
             reserved_bytes: String(v[3] * 2),
             state: "initialized",
             file_id: null,
+            finalization_sha256: null,
+            finalization_filename: null,
+            finalization_format: null,
+            finalization_object_key: null,
+            finalization_storage_policy_version: null,
           };
           return { rows: [] };
         }
@@ -248,6 +253,11 @@ function database(patch = {}) {
           sql.includes("SET state='verifying'")
         ) {
           draft.session.state = "verifying";
+          draft.session.finalization_sha256 = v[2];
+          draft.session.finalization_filename = v[3];
+          draft.session.finalization_format = v[4];
+          draft.session.finalization_object_key = v[5];
+          draft.session.finalization_storage_policy_version = v[6];
           draft.session.revision = String(Number(draft.session.revision) + 1);
           return { rows: [{ id: draft.session.id }] };
         }
@@ -266,7 +276,8 @@ function database(patch = {}) {
           sql.startsWith("UPDATE public.upload_sessions") &&
           sql.includes("SET file_id")
         ) {
-          if (patch.expired && sql.includes("expires_at>statement_timestamp()")) return { rows: [] };
+          if (patch.expired && sql.includes("expires_at>statement_timestamp()"))
+            return { rows: [] };
           draft.session.file_id = v[1];
           return { rows: [{ id: draft.session.id }] };
         }
@@ -407,23 +418,48 @@ test("clinic opens, resumes from SQL receipts, assembles privately, and reconcil
 test("expiry during a claimed assembly still records its private verifying receipt", async () => {
   const flags = { expired: false };
   return fixture(async ({ root, db, store }) => {
-    const controller = createUploadSessionController(db, {
-      ...store,
-      async assemble(...args) {
-        const sealed = await store.assemble(...args);
-        flags.expired = true;
-        return sealed;
+    const controller = createUploadSessionController(
+      db,
+      {
+        ...store,
+        async assemble(...args) {
+          const sealed = await store.assemble(...args);
+          flags.expired = true;
+          return sealed;
+        },
       },
-    }, policy(root));
+      policy(root),
+    );
     const id = (await controller.open(actor, 3)).uploadId;
-    await controller.receive(actor, id, 0, hash("abc"), source("abc"), new globalThis.AbortController().signal);
-    const result = await controller.finalize(actor, id, hash("abc"), "synthetic.stl", "stl");
-    expect(result).toMatchObject({ kind: "awaiting_inspection", repeated: false });
+    await controller.receive(
+      actor,
+      id,
+      0,
+      hash("abc"),
+      source("abc"),
+      new globalThis.AbortController().signal,
+    );
+    const result = await controller.finalize(
+      actor,
+      id,
+      hash("abc"),
+      "synthetic.stl",
+      "stl",
+    );
+    expect(result).toMatchObject({
+      kind: "awaiting_inspection",
+      repeated: false,
+    });
     expect(db.state.session.file_id).toBe(result.fileId);
     expect(db.state.file.state).toBe("verifying");
     expect(await readdir(path.join(root, "objects"))).toHaveLength(1);
-    expect(await controller.finalize(actor, id, hash("abc"), "synthetic.stl", "stl"))
-      .toMatchObject({ kind: "awaiting_inspection", fileId: result.fileId, repeated: true });
+    expect(
+      await controller.finalize(actor, id, hash("abc"), "synthetic.stl", "stl"),
+    ).toMatchObject({
+      kind: "awaiting_inspection",
+      fileId: result.fileId,
+      repeated: true,
+    });
   }, flags);
 });
 test("foreign clinic, expiry, conflicting fragment and bad final hash fail closed", async () =>
@@ -451,7 +487,7 @@ test("foreign clinic, expiry, conflicting fragment and bad final hash fail close
           "obj",
         )
       ).kind,
-    ).toBe("reconciliation_required");
+    ).toBe("conflict");
     expect(db.state.file).toBeNull();
     expect(
       (
@@ -847,5 +883,55 @@ test("resume refuses a SQL receipt whose private chunk disappeared", async () =>
     await expect(controller.progress(actor, opened.uploadId)).rejects.toThrow(
       "UPLOAD_CHUNK_RECONCILIATION_REQUIRED",
     );
+  });
+});
+
+test("sealed object is reconciled after a lost SQL link without assembling twice", async () => {
+  return fixture(async ({ root, db, store }) => {
+    let assemblies = 0;
+    const interrupted = createUploadSessionController(
+      db,
+      {
+        ...store,
+        async assemble(...args) {
+          assemblies++;
+          const result = await store.assemble(...args);
+          throw new Error("SIMULATED_CRASH_AFTER_SEAL:" + result.objectKey);
+        },
+      },
+      policy(root),
+    );
+    const id = (await interrupted.open(actor, 3)).uploadId;
+    await interrupted.receive(
+      actor,
+      id,
+      0,
+      hash("abc"),
+      source("abc"),
+      new globalThis.AbortController().signal,
+    );
+    await expect(
+      interrupted.finalize(actor, id, hash("abc"), "file.stl", "stl"),
+    ).rejects.toThrow("SIMULATED_CRASH_AFTER_SEAL");
+    expect(db.state.session.finalization_sha256).toBe(hash("abc"));
+    expect(db.state.session.file_id).toBeNull();
+    expect((await readdir(path.join(root, "objects"))).length).toBe(1);
+    expect(
+      (await interrupted.finalize(actor, id, hash("abc"), "other.stl", "stl"))
+        .kind,
+    ).toBe("conflict");
+    const recovered = await interrupted.finalize(
+      actor,
+      id,
+      hash("abc"),
+      "file.stl",
+      "stl",
+    );
+    expect(recovered).toMatchObject({
+      kind: "awaiting_inspection",
+      repeated: false,
+    });
+    expect(assemblies).toBe(1);
+    expect((await readdir(path.join(root, "objects"))).length).toBe(1);
   });
 });

@@ -236,6 +236,7 @@ export async function createPrivateChunkStore(
       parts: readonly Part[],
       expectedSha256: string,
       previous?: { objectKey: string; sizeBytes: number; sha256: string },
+      objectKey?: string,
     ) {
       partName(uploadId, 0);
       if (
@@ -282,7 +283,7 @@ export async function createPrivateChunkStore(
         );
         return { ...previous, kind: "existing" as const };
       }
-      const target = await objects.create();
+      const target = await objects.create(objectKey);
       try {
         for (const part of parts) {
           const name = path.join(directory, partName(uploadId, part.index));
