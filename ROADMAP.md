@@ -2246,6 +2246,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 28/10 :** réconciliation manuelle d’un fragment arrivé après la fin du nettoyage : exige l’état terminal et les deux événements d’audit sous verrou avant de retirer les seuls indices de cette session. Test synthétique avec fragment tardif ; crash d’un flux encore actif et réception SQL réelle restent ouverts.
 
+- **Complément 01/12 :** les nouvelles écritures temporaires de fragments portent un identifiant privé de session et d’index. Le nettoyage déjà conditionné par l’abandon durable retire aussi ces écritures partielles strictement identifiées, avec reprise idempotente et borne de sélection ; un fragment étranger et les anciens temporaires sans provenance restent intacts. Test synthétique avec fragment partiel et autre session ; aucun job activé, PostgreSQL réel et politique de rétention ouverts.
+
 ### 12.9 — Implémenter aperçus protégés et permissions fichier
 - **Statut :** ◐ Consultation des métadonnées intégrée ; lecteur binaire interne préparé qui renouvelle l’autorisation transactionnelle et compare le reçu avant chaque bloc. Tests synthétiques de révocation et reçu changé ; aucune route HTTP, aucun aperçu ou fichier distribué. Réception et parseur/scanner qualifiés différés.
 - **Avancement 20/10/2026 :** API privée paginée `/api/v1/orders/files`, version courante et clinique vérifiées, droits détaillés + files.view côté laboratoire. Panneau albanais branché à la fiche commande/retouche. Aucun binaire, hash ou chemin exposé ; téléchargement explicitement indisponible. Tests unitaires/HTTP avec doubles, aucune recette PostgreSQL ou navigateur réelle.

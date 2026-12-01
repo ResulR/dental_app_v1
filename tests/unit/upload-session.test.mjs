@@ -1,6 +1,14 @@
 import { test, expect } from "vitest";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdtemp, mkdir, chmod, readdir, rm, unlink } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  chmod,
+  readdir,
+  rm,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import path from "node:path";
 import { createPrivateChunkStore } from "../../apps/api/src/modules/files/private-chunks.ts";
 import { createUploadSessionController } from "../../apps/api/src/modules/files/upload-session.repository.ts";
@@ -935,3 +943,25 @@ test("sealed object is reconciled after a lost SQL link without assembling twice
     expect((await readdir(path.join(root, "objects"))).length).toBe(1);
   });
 });
+
+test("durable abort cleans only its partial private writes and preserves foreign fragments", async () =>
+  fixture(async ({ root, controller }) => {
+    const id = (await controller.open(actor, 3)).uploadId;
+    const other = randomUUID();
+    const own = `.${id}.0.${"a".repeat(64)}`;
+    const foreign = `.${other}.0.${"b".repeat(64)}`;
+    const chunks = path.join(root, "chunks");
+    await writeFile(path.join(chunks, own), "ab", { mode: 0o600 });
+    await writeFile(path.join(chunks, foreign), "xy", { mode: 0o600 });
+    expect(await controller.abort(actor, id)).toMatchObject({
+      kind: "aborted",
+    });
+    expect(await controller.cleanupExpired(1)).toEqual([
+      { uploadId: id, kind: "cleaned" },
+    ]);
+    expect(await readdir(chunks)).toEqual([foreign]);
+    expect(await controller.reconcileCleaned(id)).toEqual({
+      kind: "rechecked",
+    });
+    expect(await readdir(chunks)).toEqual([foreign]);
+  }));

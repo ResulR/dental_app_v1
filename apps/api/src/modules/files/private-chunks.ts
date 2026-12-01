@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { constants } from "node:fs";
-import { link, lstat, open, realpath, unlink } from "node:fs/promises";
+import { link, lstat, open, opendir, realpath, unlink } from "node:fs/promises";
 import path from "node:path";
 import { createPrivateObjectStore } from "./private-object-store.js";
 import { boundedUploadBytes, FILE_MAX_BYTES } from "./transfer-limits.js";
@@ -80,8 +80,29 @@ export async function createPrivateChunkStore(
     async discard(uploadId: string, count: number) {
       if (!Number.isSafeInteger(count) || count < 1 || count > 10000)
         throw new Error("PRIVATE_CHUNK_BUDGET");
-      for (let index = 0; index < count; index++) {
-        const name = path.join(directory, partName(uploadId, index));
+      const prefix = "." + partName(uploadId, 0).slice(0, -1);
+      const temporaryNames: string[] = [];
+      const listing = await opendir(directory);
+      for await (const entry of listing) {
+        if (!entry.name.startsWith(prefix)) continue;
+        const match = /^\.([0-9a-f-]{36})\.(\d+)\.([0-9a-f]{64})$/.exec(
+          entry.name,
+        );
+        if (
+          !match ||
+          match[1] !== uploadId.toLowerCase() ||
+          Number(match[2]) >= count
+        )
+          continue;
+        temporaryNames.push(entry.name);
+        if (temporaryNames.length > 10000)
+          throw new Error("PRIVATE_CHUNK_BUDGET");
+      }
+      const names = Array.from({ length: count }, (_, index) =>
+        partName(uploadId, index),
+      ).concat(temporaryNames);
+      for (const item of names) {
+        const name = path.join(directory, item);
         const current = await lstat(name).catch(
           (error: NodeJS.ErrnoException) => {
             if (error.code === "ENOENT") return null;
@@ -155,7 +176,7 @@ export async function createPrivateChunkStore(
       }
       const temporary = path.join(
         directory,
-        "." + randomBytes(32).toString("hex"),
+        "." + name + "." + randomBytes(32).toString("hex"),
       );
       const writer = await open(
         temporary,
