@@ -1103,6 +1103,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.4 — Implémenter approbation et refus de clinique
 
+> Complément 02/12 : retour aux pages précédentes de la file des cliniques en attente ; chaque navigation relit la file autorisée, sans conserver ni rejouer une décision. Réception navigateur et PostgreSQL toujours différée.
+
 > Lot depuis 98d1261 : adaptateur transactionnel et POST de décision intégrés au runtime sous DENTAL_LAB_CLINIC_MANAGEMENT_ENABLED=false par défaut. Session/compte/permissions relus sous verrou ; révision, historique 0012, audit et outbox atomiques. Aucune activation ni recette PostgreSQL réelle ; liste paginée et interface de décision lab branchées ; validation navigateur reportée R17.
 
 - **Statut :** ◐ Noyau implémenté/testé hors ligne — persistance/API/recette différées

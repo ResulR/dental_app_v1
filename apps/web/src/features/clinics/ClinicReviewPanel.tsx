@@ -1,3 +1,7 @@
+import {
+  nextPageHistory,
+  previousPage,
+} from "../../shared/page-cursor-history.js";
 import { ClinicProfilePanel } from "./ClinicProfilePanel.js";
 import { useEffect, useRef, useState } from "react";
 import type { ClinicReviewQueue } from "@dental-lab/contracts";
@@ -8,6 +12,8 @@ export function ClinicReviewPanel({
   initialClinic,
 }: { initialClinic?: ClinicReviewQueue["items"][number] } = {}) {
   const [queue, setQueue] = useState<ClinicReviewQueue | null>(null);
+  const [previousCursors, setPreviousCursors] = useState<string[]>([]);
+  const [currentAfter, setCurrentAfter] = useState<string | undefined>();
   const [selected, setSelected] = useState<
     ClinicReviewQueue["items"][number] | null
   >(initialClinic ?? null);
@@ -44,7 +50,7 @@ export function ClinicReviewPanel({
       }
     }
   }
-  async function load(after?: string) {
+  async function load(after?: string, previous: string[] = []) {
     if (pending.current) return;
     setQueue(null);
     setSelected(null);
@@ -53,6 +59,10 @@ export function ClinicReviewPanel({
       const result = await api.pending(signal, after);
       if (signal.aborted) return;
       setQueue(result);
+      if (result) {
+        setPreviousCursors(previous);
+        setCurrentAfter(after);
+      }
       if (!result)
         setMessage("Lista nuk është e disponueshme ose nuk keni leje.");
     });
@@ -115,11 +125,25 @@ export function ClinicReviewPanel({
             ))}
           </ul>
           {queue.items.length === 0 && <p>Nuk ka kërkesa në këtë faqe.</p>}
+          {previousCursors.length > 0 && (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                const previous = previousPage(previousCursors);
+                void load(previous.after, previous.history);
+              }}
+            >
+              Faqja e mëparshme
+            </Button>
+          )}
           {queue.next_after && (
             <Button
               disabled={busy}
               onClick={() => {
-                void load(queue.next_after ?? undefined);
+                void load(
+                  queue.next_after ?? undefined,
+                  nextPageHistory(previousCursors, currentAfter),
+                );
               }}
             >
               Faqja tjetër

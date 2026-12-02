@@ -4,7 +4,7 @@ import {
   previousPage,
 } from "../../apps/web/src/shared/page-cursor-history.ts";
 
-test("clinic and catalog directories can navigate back through pages without retaining results", () => {
+test("clinic approval, directory and catalog pages navigate back through pages without retaining results", () => {
   const first = nextPageHistory([], undefined);
   const second = nextPageHistory(first, "cursor-page-2");
   expect(previousPage(second)).toEqual({
