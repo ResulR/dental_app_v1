@@ -16,9 +16,15 @@ test("malformed and unknown addresses take the same admission, token and SQL loo
     return { rows: [] };
   });
   const db = { transaction: async (fn) => fn({ query }) };
-  const repo = createPasswordRecoveryIssuanceRepository(db, async () => {
-    throw Error("UNEXPECTED_MAIL");
-  });
+  const repo = createPasswordRecoveryIssuanceRepository(
+    db,
+    async () => {
+      throw Error("UNEXPECTED_MAIL");
+    },
+    () => {
+      timeline.push("cipher");
+    },
+  );
   const failures = vi.fn(),
     admit = vi.fn(async () => {
       timeline.push("admit");
@@ -44,7 +50,7 @@ test("malformed and unknown addresses take the same admission, token and SQL loo
     expect(await service.request(address, "network")).toEqual({
       kind: "accepted",
     });
-    expect(timeline).toEqual(["admit", "token", "sql", "sql", "sql"]);
+    expect(timeline).toEqual(["admit", "token", "sql", "sql", "sql", "cipher"]);
   }
   expect(query.mock.calls[0][1]).toEqual([""]);
   expect(query.mock.calls[3][1]).toEqual(["missing@example.invalid"]);

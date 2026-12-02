@@ -35,11 +35,13 @@ function fixture(state = "active", fail = false) {
       return { rows: params[1] === null ? [] : [{ id }] };
     return { rows: [], rowCount: 1 };
   });
+  const exercise = vi.fn();
   const db = { transaction: vi.fn(async (fn) => fn({ query })) };
   return {
     query,
     mail,
-    repository: createPasswordRecoveryIssuanceRepository(db, mail),
+    exercise,
+    repository: createPasswordRecoveryIssuanceRepository(db, mail, exercise),
   };
 }
 test("eligible account revokes old challenges and stores new digest with private intent in one transaction", async () => {
@@ -65,9 +67,11 @@ test("eligible account revokes old challenges and stores new digest with private
 });
 test("unknown or suspended account is a generic no-op; mail failure cannot confirm request", async () => {
   for (const state of ["missing", "suspended", "invited"]) {
-    const { repository, query, mail } = fixture(state);
+    const { repository, query, mail, exercise } = fixture(state);
+    expect(exercise).not.toHaveBeenCalled();
     await repository.enqueueAtomic(input);
     expect(mail).not.toHaveBeenCalled();
+    expect(exercise).toHaveBeenCalledOnce();
     expect(
       query.mock.calls.filter(([s]) =>
         s.startsWith("INSERT INTO public.password_recovery_tokens"),
@@ -139,4 +143,30 @@ test("deterministic SQL shape for missing and eligible accounts, without durable
   expect(missing.query.mock.calls[2][1][1]).toBeNull();
   expect(missing.mail).not.toHaveBeenCalled();
   expect(eligible.mail).toHaveBeenCalledOnce();
+});
+test("undeliverable adapter uses the private codec but persists no mail", async () => {
+  const { createRecoveryUndeliverableExercise } =
+    await import("../../apps/api/dist/modules/notifications/private-recovery-mail.repository.js");
+  const { createPrivateMailCodec } =
+    await import("../../apps/api/dist/modules/notifications/private-mail-codec.js");
+  const { randomBytes } = await import("node:crypto");
+  const codec = createPrivateMailCodec(
+    { keyId: "synthetic", key: randomBytes(32) },
+    () => 1000,
+  );
+  const exercise = createRecoveryUndeliverableExercise(codec);
+  const missing = fixture("missing");
+  const db = { transaction: async (run) => run({ query: missing.query }) };
+  try {
+    const repo = createPasswordRecoveryIssuanceRepository(
+      db,
+      missing.mail,
+      exercise,
+    );
+    await repo.enqueueAtomic(input);
+    expect(missing.mail).not.toHaveBeenCalled();
+    expect(missing.query.mock.calls).toHaveLength(3);
+  } finally {
+    codec.close();
+  }
 });

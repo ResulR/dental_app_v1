@@ -87,6 +87,24 @@ export function createPrivateMailCodec(
     accountChallengeEmail({ ...payload, ...context, now: active(context) });
   }
   return {
+    // Cryptographic work only. No payload, recipient, token, or envelope exists.
+    exercise(rawContext: MailContext): void {
+      let scratch: Buffer | undefined;
+      try {
+        const context = Context.parse(rawContext);
+        active(context);
+        scratch = randomBytes(256);
+        const cipher = createCipheriv("aes-256-gcm", key, randomBytes(12));
+        cipher.setAAD(aad(context));
+        cipher.update(scratch);
+        cipher.final();
+        cipher.getAuthTag();
+      } catch {
+        throw new Error("PRIVATE_MAIL_SEAL_FAILED");
+      } finally {
+        scratch?.fill(0);
+      }
+    },
     seal(rawContext: MailContext, rawPayload: MailPayload) {
       let plaintext: Buffer | undefined;
       try {

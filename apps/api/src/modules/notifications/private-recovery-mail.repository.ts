@@ -86,3 +86,16 @@ export function createPrivateRecoveryMailAppender(
       throw new Error("PRIVATE_RECOVERY_MAIL_FAILED");
   };
 }
+
+// Deliberately produces no envelope, recipient, token, SQL row or delivery intent.
+export function createRecoveryUndeliverableExercise(
+  codec: Pick<ReturnType<typeof createPrivateMailCodec>, "exercise">,
+) {
+  return (input: { messageId: string; expiresAt: number }): void => {
+    codec.exercise({
+      messageId: input.messageId,
+      purpose: "password-recovery",
+      expiresAt: input.expiresAt,
+    });
+  };
+}

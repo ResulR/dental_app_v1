@@ -1179,6 +1179,9 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Lot 02/12 (crypto) : le chemin absent/inéligible exerce AES-GCM et l’AAD du codec privé avec données aléatoires éphémères, sans fabriquer de destinataire, jeton, enveloppe ou intention durable. Le chemin éligible conserve seul le scellement et l’insertion transactionnelle réels. Seize tests ciblés avec doubles, incluant expiration et fermeture du codec ; aucun timing réel démontré. Les lectures/écritures d’outbox et la taille du contenu diffèrent encore, l’admission anti-abus et la réception qualifiée restent bloquantes ; route/envoi fermés.
+
+
 > Lot 02/12 (suite) : la demande absente/inéligible exécute désormais les mêmes formes de lecture, révocation conditionnelle et insertion conditionnelle que la demande éligible, avec identifiant de compte NULL sans effet durable ; la création du UUID est commune. Tests déterministes de séquence SQL et refus d’un reçu fictif, avec doubles. Le chiffrement, la relecture d’outbox et son insertion restent réservés au compte éligible ; aucune équivalence temporelle réelle ni politique d’admission qualifiée. Route et envoi toujours fermés.
 
 

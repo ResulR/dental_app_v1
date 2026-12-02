@@ -154,3 +154,18 @@ test("key material is copied, mandatory and never silently generated", () => {
   expect(codec.open(sealed, context)).toEqual(payload);
   codec.close();
 });
+test("undeliverable exercise performs scoped cryptography without an envelope or recipient", () => {
+  const codec = make();
+  try {
+    expect(codec.exercise(context)).toBeUndefined();
+    expect(() => codec.exercise({ ...context, purpose: "unknown" })).toThrow(
+      "PRIVATE_MAIL_SEAL_FAILED",
+    );
+    expect(() => codec.exercise({ ...context, expiresAt: now })).toThrow(
+      "PRIVATE_MAIL_SEAL_FAILED",
+    );
+  } finally {
+    codec.close();
+  }
+  expect(() => codec.exercise(context)).toThrow("PRIVATE_MAIL_SEAL_FAILED");
+});

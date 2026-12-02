@@ -34,6 +34,12 @@ export function createPasswordRecoveryIssuanceRepository(
       expiresAt: number;
     },
   ) => Promise<void>,
+  // Required private codec work for an absent/ineligible account. Must never
+  // return an envelope or persist a recipient, token, or synthetic account.
+  exerciseUndeliverable: (input: {
+    messageId: string;
+    expiresAt: number;
+  }) => void,
 ) {
   return {
     async enqueueAtomic(input: {
@@ -89,6 +95,7 @@ export function createPasswordRecoveryIssuanceRepository(
         if (!eligible) {
           if (inserted.rows.length !== 0)
             throw new Error("RECOVERY_REQUEST_INCONSISTENT");
+          exerciseUndeliverable({ messageId, expiresAt: input.expiresAt });
           return;
         }
         if (inserted.rows.length !== 1)
