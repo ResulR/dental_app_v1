@@ -2018,6 +2018,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Complément 26/11 :** Le verrou de soumission couvre la préparation chiffrée, la tentative réseau et son règlement. Une interruption pendant l’écriture locale empêche le départ réseau et conserve la même intention pour la reprise.
 - **Contrôle 26/11 :** test hors ligne du reçu déjà créé face à une session révoquée : le faux SQL de la session n’autorise plus la lecture du reçu et aucune nouvelle écriture ne survient ; après une nouvelle session autorisée, la même clé retrouve le reçu sans double commande. Ce test ne vaut pas recette PostgreSQL de révocation.
 
+- **Contrôle 02/12 :** le formulaire de retouche est remounté par compte et commande source ; avant tout rejeu il refuse une intention chiffrée liée à une autre source ou à une autre enveloppe de compte. Test ciblé hors navigateur ; réception de changement de session/contexte en navigateur reste ouverte.
+
 ### 11.4 — Appliquer états, modifications et annulations des commandes aux retouches
 - **Statut :** ◐ Socle commandes réutilisé — validation bout en bout différée
 - **Priorité :** Critique

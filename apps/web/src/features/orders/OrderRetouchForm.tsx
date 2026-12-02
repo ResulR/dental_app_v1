@@ -254,6 +254,10 @@ export function OrderRetouchForm({
       intent.current = parsed.data;
     }
     const command = intent.current;
+    if (command.input.source_order_id !== sourceId || vault.current.envelope.accountId !== accountId) {
+      setMessage("Kërkesa e ruajtur i përket një pune ose llogarie tjetër. Hapni punën përkatëse.");
+      return;
+    }
     const context = vault.current;
     await run(async (signal) => {
       try {

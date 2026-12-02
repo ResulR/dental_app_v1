@@ -53,3 +53,12 @@ test("a recovered confirmed retouch requires an explicit tracking action", () =>
   expect(ui).toContain('onClick={() => onFinished({ ...recoveredReceipt');
   expect(ui).not.toMatch(/setRecoveredReceipt\([^)]*\);\s*onFinished\(/);
 });
+
+test("retouch replay is pinned to the displayed source and unlocked account", () => {
+  const form = readFileSync(new URL("../../apps/web/src/features/orders/OrderRetouchForm.tsx", import.meta.url), "utf8");
+  const tracking = readFileSync(new URL("../../apps/web/src/features/orders/OrderTrackingPanel.tsx", import.meta.url), "utf8");
+  expect(form).toContain("command.input.source_order_id !== sourceId");
+  expect(form).toContain("vault.current.envelope.accountId !== accountId");
+  expect(tracking).toContain("key={`${accountId}:${row.id}`}");
+  expect(tracking).toContain("key={`${accountId}:${detail.order.id}`}");
+});

@@ -478,6 +478,7 @@ export function OrderTrackingPanel({
                 "list",
               ) && (
                 <OrderRetouchForm
+                  key={`${accountId}:${row.id}`}
                   accountId={accountId}
                   sourceId={row.id}
                   onFinished={(receipt) => {
@@ -574,7 +575,7 @@ export function OrderTrackingPanel({
           ) && (
             <OrderRetouchForm
               accountId={accountId}
-              key={detail.order.id}
+              key={`${accountId}:${detail.order.id}`}
               sourceId={detail.order.id}
               onFinished={(receipt) => {
                 setPage(null);
