@@ -1154,6 +1154,9 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
 ### 7.6 — Implémenter demande de changement d’email
+
+> Lot 02/12 : schéma 0032 préparé pour une demande unique ouverte par clinique, révision et preuve de confirmation (migration non appliquée). Adaptateur dormant de création : session et compte courants, clinique approuvée et liée, révision, adresse canonique et absence de demande ouverte relus dans la transaction ; insertion de la demande, révision clinique et audit atomiques. Dix-sept tests ciblés du service et de l’adaptateur avec doubles SQL ; typage et lint réussis. Décision, challenge chiffré, confirmation, notice à l’ancienne adresse, routes, durées et réceptions PostgreSQL/navigateur restent ouverts.
+
 - **Statut :** ◐ Noyau de workflow préparé — validation hors ligne ; intégration et réception différées
 - **Avancement :** Demande propre clinique, décision owner/admin habilité, challenge privé après accord, confirmation canonique/expirante/unique et admission réseau préparés. Réutilise emailKey sans fusion des alias. Aucun changement avant accord et confirmation. Ports transactionnels, schéma versionné, outbox privée chiffrée, provider et routes à implémenter ; aucune activation ou livraison réelle. Voir docs/CLINIC_EMAIL_CHANGE.md.
 - **Priorité :** Critique
