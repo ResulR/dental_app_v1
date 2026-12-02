@@ -148,7 +148,7 @@ function CalendarResults({
     }
   }
   async function confirmPlan() {
-    if (!proposal || active.current) return;
+    if (!allowPlan || !proposal || active.current) return;
     const { context, target } = proposal;
     const controller = new AbortController();
     active.current = controller;
@@ -301,7 +301,7 @@ function CalendarResults({
               );
             })}
           </div>
-          {proposal && (
+          {allowPlan && proposal && (
             <div role="group" aria-label="Konfirmo datën e planifikuar">
               <p>
                 Nr.{" "}
@@ -405,7 +405,7 @@ export function DeliveryCalendar({
       )}
       {notice && <p role="status">{notice}</p>}
       <CalendarResults
-        key={`${period.from}:${period.to}:${reload}`}
+        key={`${period.from}:${period.to}:${reload}:${allowPlan}`}
         period={period}
         onOpen={onOpen}
         allowPlan={allowPlan}

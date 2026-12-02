@@ -1179,6 +1179,9 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Limite résiduelle 03/12 : le compte éligible relit et insère une intention d’outbox chiffrée, tandis que le compte absent n’effectue qu’un exercice AES-GCM éphémère de taille différente. Les écritures SQL ont la même forme mais des effets et coûts distincts. Aucune mesure temporelle qualifiée ni garantie anti-énumération de bout en bout ; il faut valider admission anti-abus, erreurs, concurrence et distributions temporelles sur un environnement autorisé avant exposition. Routes et envois restent désactivés.
+
+
 > Lot 02/12 (crypto) : le chemin absent/inéligible exerce AES-GCM et l’AAD du codec privé avec données aléatoires éphémères, sans fabriquer de destinataire, jeton, enveloppe ou intention durable. Le chemin éligible conserve seul le scellement et l’insertion transactionnelle réels. Seize tests ciblés avec doubles, incluant expiration et fermeture du codec ; aucun timing réel démontré. Les lectures/écritures d’outbox et la taille du contenu diffèrent encore, l’admission anti-abus et la réception qualifiée restent bloquantes ; route/envoi fermés.
 
 
@@ -2879,6 +2882,9 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Contrôle 28/11 :** le formulaire de planification refuse un contexte de date appartenant à une autre commande, même si la réponse respecte le schéma ; relecture nécessaire.
 
 ### 16.4 — Implémenter ajustement date par glisser-déposer desktop
+
+> Correctif 03/12 : une confirmation de déplacement ouverte disparaît lorsque le droit de planifier est retiré ; l’action de confirmation vérifie également le droit courant de l’interface. Le serveur conserve son contrôle transactionnel. Test navigateur de la révocation en cours d’interaction et réception PostgreSQL différés.
+
 - **Statut :** ◐ Partiel — glisser-déposer sous permission et drapeau de planification, relecture serveur, confirmation/annulation et commande versionnée ; formulaire mobile/clavier relié au rechargement du calendrier après confirmation ; historique paginé des dates lié à la révision et consultable au-delà de 20 événements. Recette navigateur desktop/mobile et PostgreSQL restent nécessaires.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
