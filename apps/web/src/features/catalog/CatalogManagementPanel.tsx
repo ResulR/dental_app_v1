@@ -1,3 +1,7 @@
+import {
+  nextPageHistory,
+  previousPage,
+} from "../../shared/page-cursor-history.js";
 import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import { useEffect, useRef, useState } from "react";
 import { CatalogKindSchema } from "@dental-lab/contracts";
@@ -33,6 +37,8 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
     typeof CatalogImpactsSchema.parse
   > | null>(null);
   const [reason, setReason] = useState("");
+  const [previousCursors, setPreviousCursors] = useState<string[]>([]);
+  const [currentAfter, setCurrentAfter] = useState<string | undefined>();
   const [page, setPage] = useState<ReturnType<
       typeof CatalogManagedPageSchema.parse
     > | null>(null),
@@ -91,13 +97,17 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
       }
     }
   }
-  async function load(after?: string) {
+  async function load(after?: string, previous: string[] = []) {
     if (pending.current) return;
     clear();
     setPage(null);
     await run(async (signal) => {
       const result = await api.list(signal, after);
-      if (!signal.aborted) setPage(result);
+      if (!signal.aborted) {
+        setPage(result);
+        setPreviousCursors(previous);
+        setCurrentAfter(after);
+      }
     });
   }
   async function select(id: string) {
@@ -215,11 +225,25 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
               </li>
             ))}
           </ul>
+          {previousCursors.length > 0 && (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                const previous = previousPage(previousCursors);
+                void load(previous.after, previous.history);
+              }}
+            >
+              Faqja e mëparshme
+            </Button>
+          )}
           {page.next_after && (
             <Button
               disabled={busy}
               onClick={() => {
-                void load(page.next_after ?? undefined);
+                void load(
+                  page.next_after ?? undefined,
+                  nextPageHistory(previousCursors, currentAfter),
+                );
               }}
             >
               Faqja tjetër

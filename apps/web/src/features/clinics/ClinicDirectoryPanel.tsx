@@ -1,3 +1,7 @@
+import {
+  nextPageHistory,
+  previousPage,
+} from "../../shared/page-cursor-history.js";
 import { useEffect, useRef, useState } from "react";
 import type { ClinicDirectory } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
@@ -12,6 +16,8 @@ const states = {
 export function ClinicDirectoryPanel() {
   const [page, setPage] = useState<ClinicDirectory | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [previousCursors, setPreviousCursors] = useState<string[]>([]);
+  const [currentAfter, setCurrentAfter] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -22,7 +28,7 @@ export function ClinicDirectoryPanel() {
     },
     [],
   );
-  async function load(after?: string) {
+  async function load(after?: string, previous: string[] = []) {
     if (pending.current) return;
     const controller = new AbortController();
     pending.current = controller;
@@ -35,6 +41,10 @@ export function ClinicDirectoryPanel() {
       const result = await api.directory(controller.signal, after);
       if (!controller.signal.aborted && pending.current === controller) {
         setPage(result);
+        if (result) {
+          setPreviousCursors(previous);
+          setCurrentAfter(after);
+        }
         if (!result) setMessage("Lista nuk u konfirmua ose nuk keni leje.");
       }
     } catch {
@@ -78,11 +88,25 @@ export function ClinicDirectoryPanel() {
             ))}
           </ul>
           {page.items.length === 0 && <p>Nuk ka klinika në këtë faqe.</p>}
+          {previousCursors.length > 0 && (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                const previous = previousPage(previousCursors);
+                void load(previous.after, previous.history);
+              }}
+            >
+              Faqja e mëparshme
+            </Button>
+          )}
           {page.next_after && (
             <Button
               disabled={busy}
               onClick={() => {
-                void load(page.next_after ?? undefined);
+                void load(
+                  page.next_after ?? undefined,
+                  nextPageHistory(previousCursors, currentAfter),
+                );
               }}
             >
               Faqja tjetër

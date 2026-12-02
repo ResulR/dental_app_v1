@@ -1126,6 +1126,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.5 — Implémenter profil clinique et modifications autorisées
 
+> Complément 02/12 : l’annuaire peut revenir sur les pages précédentes en relisant chaque page depuis l’API autorisée ; aucun résultat clinique n’est conservé dans la pile locale de curseurs. Vérification unitaire du retour et test d’autorisation paginée avec doubles ; réception navigateur/SQL maintenue ouverte.
+
 > Correctif 02/12 : les historiques du profil clinique et des écrans de comptes/permissions utilisent désormais le fuseau Intl `Europe/Skopje` compatible avec le jour civil kosovar. `Europe/Pristina` provoquait une exception lors du rendu. Bascule été/hiver testée hors navigateur ; réceptions SQL/navigateur toujours ouvertes.
 
 > Lot depuis 8172039 : édition transactionnelle du profil et historique paginé avant/après intégrés API/UI albanaise, permissions courantes/révision/audit, sans stockage local. Migration0015 dédiée préparée, non appliquée ; 0008 intacte. 17 tests ciblés réussis ; réception PostgreSQL/navigateur et activation toujours différées. Voir CLINIC_PROFILE.md.
@@ -1367,6 +1369,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Implémentation15/10 :** lecture paginée des trois catégories actives/disponibles, session/droits courants, UI albanaise, contrats stricts et flagCATALOG désactivé. Aucun catalogue/snapshot modifié, aucune migration. Voir docs/CATALOG_READ.md.
 
 ### 8.2 — Implémenter administration des catalogues
+
+> Complément 02/12 : l’administration paginée des matériaux, teintes et types de travaux permet le retour aux pages précédentes par une nouvelle lecture autorisée. Seuls les curseurs résident dans l’état de navigation ; réception navigateur/SQL maintenue ouverte.
 
 > Correctif 02/12 : l’historique des matériaux, teintes et types de travaux s’affiche avec le fuseau Intl compatible et ne plante plus au rendu. Test déterministe été/hiver hors navigateur ; réception SQL/navigateur inchangée.
 - **Statut :** ◐ Administration API/runtime/UI intégrée — réception SQL/navigateur différée
