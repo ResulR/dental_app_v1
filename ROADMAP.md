@@ -1173,6 +1173,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Lot 02/12 : notice de sécurité post-reset préparée avec codec AES-GCM distinct, destinataire de l’adresse courante relue sous verrou, AAD compte/jeton/epoch et table insert-only 0031 à unicité par jeton. L’adaptateur est appelé dans la transaction avant audit ; incohérence d’adresse, epoch ou état consommé refuse l’insertion, un échec annule la réinitialisation. Tests synthétiques et vérification source de 0031 ; migration non appliquée. Émission réelle, clé opérateur, politique anti-abus et réception PostgreSQL/navigateur différées.
+
 > Suite 02/12 : émission dormante préparée ; compte éligible relu sous verrou, anciens jetons révoqués et nouveau digest lié à l’epoch avec intention d’e-mail AES-GCM insert-only dans la même transaction. Migration 0030 proposée, non appliquée ; aucun fournisseur ni route branché. La notice de sécurité après reset reste une dépendance obligatoire non implémentée, comme les paramètres d’admission/durée, les tests temporels anti-énumération, PostgreSQL et navigateur.
 
 > Lot 02/12 : migration 0029 de jetons digest/epoch/expiration/consommation/révocation préparée, non appliquée. Adaptateur dormant de lecture et réinitialisation sous verrous : expiration SQL, consommation unique, remplacement du hash, incrément de l’epoch, révocation de toutes les sessions et autres jetons, notice privée injectée et audit dans une seule transaction ; échec de notice annule le reset. Dix tests ciblés avec doubles SQL, build/typecheck API et lint réussis. Émission chiffrée, paramètres, routes, réceptions PostgreSQL/navigateur et envoi restent ouverts.

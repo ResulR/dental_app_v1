@@ -60,6 +60,7 @@ export function createPasswordRecoveryConsumptionRepository(
     accountId: string,
     email: string,
     epoch: string,
+    requestId: string,
   ) => Promise<void>,
 ) {
   return {
@@ -164,6 +165,7 @@ export function createPasswordRecoveryConsumptionRepository(
           input.accountId,
           row.email,
           updated.rows[0]!.auth_epoch,
+          input.requestId,
         );
         await tx.query(
           `INSERT INTO public.audit_events(actor_id,action,object_type,object_id,request_id,aggregate_revision,changed_fields)

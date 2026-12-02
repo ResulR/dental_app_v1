@@ -82,6 +82,19 @@ test("one reset consumes token, changes hash, revokes sessions and other tokens,
   expect(sql).toContain("UPDATE public.sessions SET revoked_at");
   expect(sql).toContain("id<>$2");
   expect(notice).toHaveBeenCalledTimes(1);
+  expect(notice.mock.calls[0].slice(1)).toEqual([
+    accountId,
+    "private@example.invalid",
+    "4",
+    requestId,
+  ]);
+  expect(
+    query.mock.calls.findIndex(([sql]) => sql.includes("PASSWORD_RECOVERED")),
+  ).toBeGreaterThan(
+    query.mock.calls.findIndex(([sql]) =>
+      sql.startsWith("UPDATE public.sessions"),
+    ),
+  );
   expect(sql).toContain("PASSWORD_RECOVERED");
   expect(sql).not.toContain("lifecycle='active',");
 });
