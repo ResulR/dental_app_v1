@@ -2210,6 +2210,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 02/12 :** la reprise de finalisation consulte désormais la quarantaine pour la clé durable 0028 après absence d’objet scellé ; si un temporaire existe, elle refuse l’assemblage concurrent et conserve les preuves sans suppression. Test synthétique de crash pendant écriture, refus, puis reprise après retrait explicite dans la seule fixture. Aucun critère de fin d’activité durable ni nettoyage d’objet temporisé inventé ; réception PostgreSQL différée.
 
+- **Décision technique 02/12 :** aucune suppression de l’objet temporaire 0028 : le verrou transactionnel de revendication et le nom exclusif empêchent les doublons immédiats, mais l’assembleur écrit/scelle hors transaction. Ni disparition d’un PID, ni âge, ni libération du verrou SQL ne clôturent une écriture sur descripteur déjà ouvert. Il faut un contrat de fencing effectivement appliqué au stockage (génération et arrêt démontrable de l’ancien écrivain) avant reprise destructive ; la reprise d’objet scellé vérifié reste permise et un temporaire conserve `reconciliation_required`. Aucun mécanisme distribué ou délai inventé.
+
 ### 12.7 — Implémenter pauses pour saturation disque
 - **Statut :** ◐ Garde de capacité explicite — réservation durable différée
 - **Priorité :** Haute
