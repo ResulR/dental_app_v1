@@ -1155,6 +1155,9 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.6 — Implémenter demande de changement d’email
 
+> Lot 02/12 (suite) : transactions dormantes de décision et confirmation préparées avec relecture session/grant/compte/clinique/révision sous verrous, challenge digest à usage unique et expiration SQL, changement d’adresse avec epoch/sessions révoquées, audit, intentions chiffrées obligatoires pour la nouvelle et l’ancienne adresse dans les transactions respectives. Codec de notice lié au type d’événement ; migration 0033 préparée non appliquée. Onze tests ciblés avec doubles SQL ; ni transaction PostgreSQL réelle ni route/worker/envoi activés. Durée, admission, clé privée opérateur, livraison, concurrence SQL et navigateur restent à recevoir.
+
+
 > Lot 02/12 : schéma 0032 préparé pour une demande unique ouverte par clinique, révision et preuve de confirmation (migration non appliquée). Adaptateur dormant de création : session et compte courants, clinique approuvée et liée, révision, adresse canonique et absence de demande ouverte relus dans la transaction ; insertion de la demande, révision clinique et audit atomiques. Dix-sept tests ciblés du service et de l’adaptateur avec doubles SQL ; typage et lint réussis. Décision, challenge chiffré, confirmation, notice à l’ancienne adresse, routes, durées et réceptions PostgreSQL/navigateur restent ouverts.
 
 - **Statut :** ◐ Noyau de workflow préparé — validation hors ligne ; intégration et réception différées

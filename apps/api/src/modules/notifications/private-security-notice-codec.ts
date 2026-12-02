@@ -3,7 +3,11 @@ import { emailKey } from "../identity/index.js";
 import { accountSecurityEmail } from "./account-email.js";
 
 type Context = { accountId: string; requestId: string; authEpoch: string };
-type Payload = { recipient: string; origin: string; event: "password_changed" };
+type Payload = {
+  recipient: string;
+  origin: string;
+  event: "password_changed" | "email_changed";
+};
 type Envelope = {
   version: 1;
   keyId: string;
@@ -20,7 +24,7 @@ function valid(context: Context, payload: Payload) {
     !/^[0-9]+$/.test(context.authEpoch) ||
     emailKey(payload.recipient) === null ||
     payload.recipient !== payload.recipient.trim() ||
-    payload.event !== "password_changed"
+    (payload.event !== "password_changed" && payload.event !== "email_changed")
   )
     throw new Error("PRIVATE_NOTICE_INVALID");
   accountSecurityEmail({ origin: payload.origin, event: payload.event });
@@ -35,10 +39,13 @@ function decode(value: string, length?: number) {
     throw new Error("PRIVATE_NOTICE_INVALID");
   return bytes;
 }
-export function createPrivateSecurityNoticeCodec(config: {
-  keyId: string;
-  key: Uint8Array;
-}) {
+export function createPrivateSecurityNoticeCodec(
+  config: {
+    keyId: string;
+    key: Uint8Array;
+  },
+  expectedEvent: "password_changed" | "email_changed" = "password_changed",
+) {
   if (
     !/^[A-Za-z0-9_-]{1,64}$/.test(config.keyId) ||
     !(config.key instanceof Uint8Array) ||
@@ -51,6 +58,7 @@ export function createPrivateSecurityNoticeCodec(config: {
     Buffer.from(
       JSON.stringify([
         "dental-lab/security-notice/v1",
+        expectedEvent,
         config.keyId,
         context.accountId,
         context.requestId,
@@ -61,6 +69,8 @@ export function createPrivateSecurityNoticeCodec(config: {
     seal(context: Context, payload: Payload): Envelope {
       if (closed) throw new Error("PRIVATE_NOTICE_UNAVAILABLE");
       valid(context, payload);
+      if (payload.event !== expectedEvent)
+        throw new Error("PRIVATE_NOTICE_INVALID");
       const plaintext = Buffer.from(JSON.stringify(payload));
       if (plaintext.length > 4096) throw new Error("PRIVATE_NOTICE_INVALID");
       const nonce = randomBytes(12),
@@ -97,6 +107,8 @@ export function createPrivateSecurityNoticeCodec(config: {
         const payload = JSON.parse(plain.toString()) as Payload;
         plain.fill(0);
         valid(context, payload);
+        if (payload.event !== expectedEvent)
+          throw new Error("PRIVATE_NOTICE_INVALID");
         return payload;
       } catch {
         throw new Error("PRIVATE_NOTICE_INVALID");
