@@ -55,3 +55,5 @@ export {
 } from "./admin.repository.js";
 export { createAdminRuntimeService } from "./admin-runtime.service.js";
 export { registerAdminRoutes } from "./admin.routes.js";
+
+export { createEmployeeInvitationAcceptanceRepository } from "./employee-invitation-acceptance.repository.js";

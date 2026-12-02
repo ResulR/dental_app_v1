@@ -1190,6 +1190,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Préparation e-mail15/10 :** modèles albanais et codec privé AES-GCM préparés/testés, clés synthétiques seulement ; origine/page HTTPS et expiration explicites, token en fragment uniquement. Persistance atomique/worker/routes/livraison encore absents. Voir docs/ACCOUNT_EMAIL_PREPARATION.md.
 
 ### 7.8 — Implémenter invitation employés
+
+> Lot 02/12 : adaptateur dormant de lecture/acceptation ajouté sur `invitations`, `accounts`, `credentials` et `audit_events` existants : relecture sous verrous, contrôle SQL de l’expiration, du digest, de la révision, de l’adresse, du profil et de l’état, consommation/credential/activation/audit dans une seule transaction. Rejeu et révocation tardive refusés par tests avec doubles SQL ; aucune recette PostgreSQL, émission, route ou livraison réelle.
 - **Statut :** ◐ Noyau invitations préparé — validation hors ligne ; intégration et réception différées
 - **Avancement :** Schéma invitations 0002 réutilisé sans nouvelle migration ; autorisation employees.create owner/admin, profil employee forcé, preuve unique expirante/périmètre e-mail, KDF scrypt existante et contrat activation atomique préparés. Helper de jetons mutualisé sans changer les domaines de 7.6/7.7. Aucun compte activé, droit attribué ou e-mail envoyé. Repositories, outbox chiffrée, routes et recettes PG/navigateur restent à implémenter. Voir docs/EMPLOYEE_INVITATIONS.md.
 - **Priorité :** Critique
