@@ -3,6 +3,7 @@ import { emailKey } from "./authentication.service.js";
 import { AuthenticationBusy, hashPassword } from "./passwords.js";
 type Actor = {
   accountId: string;
+  sessionId?: string;
   profile: "owner" | "admin" | "employee" | "clinic";
 };
 export type EmployeeInvitationRecord = {
