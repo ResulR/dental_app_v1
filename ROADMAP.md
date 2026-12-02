@@ -1173,6 +1173,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Vérification 02/12 anti-énumération : la réponse nominale `accepted` est générique, mais le format invalide s’arrête avant l’accès SQL et un compte éligible effectue des écritures/chiffrement qu’un compte absent n’effectue pas. Aucune équivalence temporelle, panne de dépendance ou limitation durable n’est prouvée. Routes fermées ; une admission configurée et une réception temporelle adaptée sont indispensables avant exposition.
+
 > Lot 02/12 : notice de sécurité post-reset préparée avec codec AES-GCM distinct, destinataire de l’adresse courante relue sous verrou, AAD compte/jeton/epoch et table insert-only 0031 à unicité par jeton. L’adaptateur est appelé dans la transaction avant audit ; incohérence d’adresse, epoch ou état consommé refuse l’insertion, un échec annule la réinitialisation. Tests synthétiques et vérification source de 0031 ; migration non appliquée. Émission réelle, clé opérateur, politique anti-abus et réception PostgreSQL/navigateur différées.
 
 > Suite 02/12 : émission dormante préparée ; compte éligible relu sous verrou, anciens jetons révoqués et nouveau digest lié à l’epoch avec intention d’e-mail AES-GCM insert-only dans la même transaction. Migration 0030 proposée, non appliquée ; aucun fournisseur ni route branché. La notice de sécurité après reset reste une dépendance obligatoire non implémentée, comme les paramètres d’admission/durée, les tests temporels anti-énumération, PostgreSQL et navigateur.
