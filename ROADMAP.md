@@ -1412,7 +1412,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Préparation15/10 :** Ajout, édition, disponibilité, retrait courant, permissions actuelles, révisions, historique/audit/outbox intégrés. Références/snapshots préservés ; migration0019 proposée seulement. Voir docs/CATALOG_MANAGEMENT.md.
 
 ### 8.3 — Implémenter références indisponibles
-- **Statut :** ◐ État administrable — parcours soumission/exception à intégrer
+- **Statut :** ◐ Avertissement de soumission et exception motivée intégrés au code — réceptions différées
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Catalogue et paramètres
@@ -1426,10 +1426,10 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
-- **Préparation15/10 :** État indisponible administrable sans altérer les snapshots. Avertissement de soumission et acceptation exceptionnelle justifiée/confirmée restent dépendants des writers commandes9–10. Aucune clôture du parcours.
+- **Préparation15/10 :** État indisponible administrable sans altérer les snapshots. Les writers de soumission et de décision 9–10 relisent désormais l’état courant, exigent avertissement et confirmation/motif d’acceptation ; réception SQL et navigateur toujours ouverte.
 
 ### 8.4 — Implémenter références interdites
-- **Statut :** ◐ Interdiction motivée et alerte préparées — protections des futurs writers à intégrer
+- **Statut :** ◐ Interdiction et refus des writers intégrés au code — réceptions différées
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Catalogue et paramètres
@@ -1443,7 +1443,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
-- **Préparation15/10 :** Commande restrict, aucun contournement par édition/retrait, alerte propriétaire transactionnelle préparée sans livraison. Refus de soumission/acceptation à brancher aux futurs writers ; SQL/navigateur et décision de levée différés.
+- **Préparation15/10 :** Commande restrict, aucun contournement par édition/retrait, alerte propriétaire transactionnelle préparée sans livraison. Refus de soumission/acceptation présent dans les writers 9–10 ; SQL/navigateur et décision de levée différés.
 
 ### 8.5 — Implémenter blocage des travaux concernés
 - **Statut :** ◐ Blocages et examen propriétaire intégrés — réception et progression différées
