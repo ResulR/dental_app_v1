@@ -1,3 +1,4 @@
+import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import { useEffect, useRef, useState } from "react";
 import { CatalogKindSchema } from "@dental-lab/contracts";
 import type {
@@ -412,7 +413,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
               <li key={item.id}>
                 Versioni {item.revision} ·{" "}
                 {new Date(item.occurred_at).toLocaleString("sq-AL", {
-                  timeZone: "Europe/Pristina",
+                  timeZone: KOSOVO_INTL_TIME_ZONE,
                 })}
                 <p>
                   Para:{" "}

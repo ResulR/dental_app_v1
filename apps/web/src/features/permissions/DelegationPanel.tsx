@@ -1,3 +1,4 @@
+import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import type {
   DelegationHistorySchema,
   DelegationListSchema,
@@ -284,7 +285,7 @@ export function DelegationPanel({ owner = false }: { owner?: boolean }) {
                   <li key={item.id}>
                     Versioni {item.revision} ·{" "}
                     {new Date(item.occurred_at).toLocaleString("sq-AL", {
-                      timeZone: "Europe/Pristina",
+                      timeZone: KOSOVO_INTL_TIME_ZONE,
                     })}
                     <p>
                       Para:{" "}

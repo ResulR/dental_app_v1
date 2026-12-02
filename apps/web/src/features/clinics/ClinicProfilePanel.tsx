@@ -1,3 +1,4 @@
+import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import { ClinicProfileForm } from "./ClinicProfileForm.js";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -143,7 +144,7 @@ export function ClinicProfilePanel({ clinicId }: { clinicId?: string } = {}) {
                     <p>
                       Versioni {item.revision} ·{" "}
                       {new Date(item.occurred_at).toLocaleString("sq-AL", {
-                        timeZone: "Europe/Pristina",
+                        timeZone: KOSOVO_INTL_TIME_ZONE,
                       })}
                     </p>
                     <dl>

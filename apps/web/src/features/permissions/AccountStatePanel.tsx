@@ -1,3 +1,4 @@
+import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import { useEffect, useRef, useState } from "react";
 import type {
   AccountStateProfileSchema,
@@ -261,7 +262,7 @@ export function AccountStatePanel({ type }: { type: "employee" | "clinic" }) {
                   <li key={item.id}>
                     {names[item.operation]} · Versioni {item.revision} ·{" "}
                     {new Date(item.occurred_at).toLocaleString("sq-AL", {
-                      timeZone: "Europe/Pristina",
+                      timeZone: KOSOVO_INTL_TIME_ZONE,
                     })}
                     <p>Para: {describe(item.previous)}</p>
                     <p>Pas: {describe(item.next)}</p>

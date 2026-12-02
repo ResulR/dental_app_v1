@@ -1,3 +1,4 @@
+import { KOSOVO_INTL_TIME_ZONE } from "../../shared/kosovo-time-zone.js";
 import { useEffect, useRef, useState } from "react";
 import { LaboratoryFieldsSchema } from "@dental-lab/contracts";
 import type {
@@ -231,7 +232,7 @@ export function LaboratorySettingsPanel({
               <li key={item.id}>
                 Versioni {item.revision} ·{" "}
                 {new Date(item.occurred_at).toLocaleString("sq-AL", {
-                  timeZone: "Europe/Pristina",
+                  timeZone: KOSOVO_INTL_TIME_ZONE,
                 })}{" "}
                 · Llogaria {item.actor_id}
                 <p>Para ndryshimit</p>
