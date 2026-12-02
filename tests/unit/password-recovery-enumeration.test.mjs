@@ -8,8 +8,11 @@ test("malformed and unknown addresses take the same admission, token and SQL loo
   const timeline = [];
   const query = vi.fn(async (sql, values) => {
     timeline.push("sql");
-    expect(sql).toContain("FOR UPDATE");
-    expect(values).toHaveLength(1);
+    if (sql.startsWith("SELECT")) {
+      expect(sql).toContain("FOR UPDATE");
+      expect(values).toHaveLength(1);
+    }
+    if (sql.startsWith("INSERT")) expect(values[1]).toBeNull();
     return { rows: [] };
   });
   const db = { transaction: async (fn) => fn({ query }) };
@@ -41,10 +44,10 @@ test("malformed and unknown addresses take the same admission, token and SQL loo
     expect(await service.request(address, "network")).toEqual({
       kind: "accepted",
     });
-    expect(timeline).toEqual(["admit", "token", "sql"]);
+    expect(timeline).toEqual(["admit", "token", "sql", "sql", "sql"]);
   }
   expect(query.mock.calls[0][1]).toEqual([""]);
-  expect(query.mock.calls[1][1]).toEqual(["missing@example.invalid"]);
+  expect(query.mock.calls[3][1]).toEqual(["missing@example.invalid"]);
   expect(failures).not.toHaveBeenCalled();
 });
 test("storage failures do not expose account existence or SQL details in the public result", async () => {

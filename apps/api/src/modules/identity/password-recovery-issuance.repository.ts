@@ -58,33 +58,39 @@ export function createPasswordRecoveryIssuanceRepository(
           [input.emailKey ?? ""],
         );
         const row = account.rows[0];
-        // Generic no-op for nonexistent, invited, suspended and locked accounts.
-        if (
-          !row ||
-          row.lifecycle !== "active" ||
-          row.security_locked ||
-          row.email_key !== input.emailKey ||
-          emailKey(row.email_original) !== row.email_key ||
-          !/^[0-9]+$/.test(row.auth_epoch)
-        )
-          return;
+        const eligible =
+          !!row &&
+          row.lifecycle === "active" &&
+          !row.security_locked &&
+          row.email_key === input.emailKey &&
+          emailKey(row.email_original) === row.email_key &&
+          /^[0-9]+$/.test(row.auth_epoch);
+        // A NULL account ID keeps these statements read/write-shaped without
+        // touching any real account or leaving a dummy token in durable storage.
+        const accountId = eligible ? row.id : null;
         const messageId = randomUUID();
         await tx.query(
           `UPDATE public.password_recovery_tokens SET revoked_at=GREATEST(clock_timestamp(),created_at)
            WHERE account_id=$1 AND consumed_at IS NULL AND revoked_at IS NULL`,
-          [row.id],
+          [accountId],
         );
         const inserted = await tx.query(
           `INSERT INTO public.password_recovery_tokens(id,account_id,token_digest,auth_epoch,expires_at)
-           SELECT $1,$2,$3,$4,$5 WHERE $5::timestamptz>clock_timestamp() RETURNING id`,
+           SELECT $1,$2,$3,$4,$5 WHERE $2::uuid IS NOT NULL
+           AND $5::timestamptz>clock_timestamp() RETURNING id`,
           [
             messageId,
-            row.id,
+            accountId,
             input.digest,
-            row.auth_epoch,
+            eligible ? row.auth_epoch : null,
             new Date(input.expiresAt),
           ],
         );
+        if (!eligible) {
+          if (inserted.rows.length !== 0)
+            throw new Error("RECOVERY_REQUEST_INCONSISTENT");
+          return;
+        }
         if (inserted.rows.length !== 1)
           throw new Error("RECOVERY_REQUEST_EXPIRED");
         await appendPrivateMail(tx, {

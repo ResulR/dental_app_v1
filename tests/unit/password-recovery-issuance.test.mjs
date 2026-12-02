@@ -13,7 +13,7 @@ function fixture(state = "active", fail = false) {
   const mail = vi.fn(async () => {
     if (fail) throw Error("MAIL_NOT_PERSISTED");
   });
-  const query = vi.fn(async (sql) => {
+  const query = vi.fn(async (sql, params) => {
     if (sql.startsWith("SELECT id,profile,lifecycle"))
       return {
         rows:
@@ -32,7 +32,7 @@ function fixture(state = "active", fail = false) {
               ],
       };
     if (sql.startsWith("INSERT INTO public.password_recovery_tokens"))
-      return { rows: [{ id }] };
+      return { rows: params[1] === null ? [] : [{ id }] };
     return { rows: [], rowCount: 1 };
   });
   const db = { transaction: vi.fn(async (fn) => fn({ query })) };
@@ -69,10 +69,15 @@ test("unknown or suspended account is a generic no-op; mail failure cannot confi
     await repository.enqueueAtomic(input);
     expect(mail).not.toHaveBeenCalled();
     expect(
-      query.mock.calls.some(([s]) =>
+      query.mock.calls.filter(([s]) =>
         s.startsWith("INSERT INTO public.password_recovery_tokens"),
       ),
-    ).toBe(false);
+    ).toHaveLength(1);
+    expect(
+      query.mock.calls.find(([s]) =>
+        s.startsWith("INSERT INTO public.password_recovery_tokens"),
+      )[1][1],
+    ).toBeNull();
   }
   const failed = fixture("active", true);
   await expect(failed.repository.enqueueAtomic(input)).rejects.toThrow(
@@ -121,4 +126,17 @@ test("private appender rejects contradictory durable proof before storing cipher
   ).rejects.toThrow("PRIVATE_RECOVERY_MAIL_FAILED");
   expect(seal).not.toHaveBeenCalled();
   expect(query).toHaveBeenCalledTimes(1);
+});
+test("deterministic SQL shape for missing and eligible accounts, without durable dummy receipt", async () => {
+  const eligible = fixture("active"),
+    missing = fixture("missing");
+  await eligible.repository.enqueueAtomic(input);
+  await missing.repository.enqueueAtomic(input);
+  const shape = ({ query }) =>
+    query.mock.calls.map(([sql]) => sql.split(/\s+/).slice(0, 4).join(" "));
+  expect(shape(missing)).toEqual(shape(eligible));
+  expect(missing.query.mock.calls[1][1]).toEqual([null]);
+  expect(missing.query.mock.calls[2][1][1]).toBeNull();
+  expect(missing.mail).not.toHaveBeenCalled();
+  expect(eligible.mail).toHaveBeenCalledOnce();
 });
