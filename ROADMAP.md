@@ -1173,6 +1173,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Suite 02/12 : émission dormante préparée ; compte éligible relu sous verrou, anciens jetons révoqués et nouveau digest lié à l’epoch avec intention d’e-mail AES-GCM insert-only dans la même transaction. Migration 0030 proposée, non appliquée ; aucun fournisseur ni route branché. La notice de sécurité après reset reste une dépendance obligatoire non implémentée, comme les paramètres d’admission/durée, les tests temporels anti-énumération, PostgreSQL et navigateur.
+
 > Lot 02/12 : migration 0029 de jetons digest/epoch/expiration/consommation/révocation préparée, non appliquée. Adaptateur dormant de lecture et réinitialisation sous verrous : expiration SQL, consommation unique, remplacement du hash, incrément de l’epoch, révocation de toutes les sessions et autres jetons, notice privée injectée et audit dans une seule transaction ; échec de notice annule le reset. Dix tests ciblés avec doubles SQL, build/typecheck API et lint réussis. Émission chiffrée, paramètres, routes, réceptions PostgreSQL/navigateur et envoi restent ouverts.
 - **Statut :** ◐ Noyau récupération préparé — validation hors ligne ; intégration et réception différées
 - **Avancement :** Réutilise scrypt et emailKey ; demandes génériques, admission compte/réseau, jetons aléatoires à digest séparé, expiration avant/après KDF, rejeu/epoch/suspension/verrou refusés. Contrat reset atomique avec révocation de toutes sessions à compléter. Schéma, outbox chiffrée, adaptateurs, routes/UI et tests PostgreSQL/énumération/navigateur non réalisés. Aucun coffre R15 ou compte réel modifié. Voir docs/PASSWORD_RECOVERY.md.
