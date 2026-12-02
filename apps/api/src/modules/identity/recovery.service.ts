@@ -23,7 +23,7 @@ type Ports = {
   // email challenge + store digest/epoch/expiry, or no-op. No account existence result.
   // Do NOT send before commit or persist plaintext token. Do NOT clear security flags.
   enqueueAtomic: (input: {
-    emailKey: string;
+    emailKey: string | null;
     token: string;
     digest: Buffer;
     expiresAt: number;
@@ -41,6 +41,7 @@ type Ports = {
     passwordHash: string;
     now: number;
   }) => Promise<"reset" | "denied">;
+  reportRequestFailure?: () => void;
   hash?: typeof hashPassword;
 };
 type Result = { kind: "accepted" | "reset" | "denied" | "invalid" | "limited" };
@@ -96,7 +97,6 @@ export function createPasswordRecoveryService(
         ))
       )
         return { kind: "limited" };
-      if (!key) return { kind: "accepted" };
       const expiresAt = now() + lifetime;
       if (
         !Number.isSafeInteger(expiresAt) ||
@@ -104,11 +104,17 @@ export function createPasswordRecoveryService(
       )
         throw new Error("INVALID_RECOVERY_POLICY");
       const challenge = createActionToken("password-recovery");
-      await ports.enqueueAtomic({
-        emailKey: key,
-        ...challenge,
-        expiresAt,
-      });
+      try {
+        await ports.enqueueAtomic({ emailKey: key, ...challenge, expiresAt });
+      } catch {
+        // Request failure must not reveal whether the account exists. A caller
+        // may record a fixed internal failure signal, without email or SQL details.
+        try {
+          ports.reportRequestFailure?.();
+        } catch {
+          /* fail closed to the caller */
+        }
+      }
       return { kind: "accepted" };
     },
     async reset(

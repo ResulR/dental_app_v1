@@ -1173,6 +1173,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 7.7 — Implémenter récupération de mot de passe
 
+> Correctif 02/12 : format invalide et compte absent passent désormais tous deux par admission, jeton/digest et lecture SQL sans écriture ; panne du dépôt renvoie le même résultat public générique et peut émettre uniquement un signal interne fixe. Tests déterministes de parcours, échecs et contrat de non-divulgation avec doubles SQL ; aucune équivalence de durée réelle démontrée. Compte éligible garde des écritures/chiffrement supplémentaires, admission peut différer selon clé ; route et e-mail fermés jusqu’à politique anti-abus et réception temporelle qualifiée.
+
 > Vérification 02/12 anti-énumération : la réponse nominale `accepted` est générique, mais le format invalide s’arrête avant l’accès SQL et un compte éligible effectue des écritures/chiffrement qu’un compte absent n’effectue pas. Aucune équivalence temporelle, panne de dépendance ou limitation durable n’est prouvée. Routes fermées ; une admission configurée et une réception temporelle adaptée sont indispensables avant exposition.
 
 > Lot 02/12 : notice de sécurité post-reset préparée avec codec AES-GCM distinct, destinataire de l’adresse courante relue sous verrou, AAD compte/jeton/epoch et table insert-only 0031 à unicité par jeton. L’adaptateur est appelé dans la transaction avant audit ; incohérence d’adresse, epoch ou état consommé refuse l’insertion, un échec annule la réinitialisation. Tests synthétiques et vérification source de 0031 ; migration non appliquée. Émission réelle, clé opérateur, politique anti-abus et réception PostgreSQL/navigateur différées.

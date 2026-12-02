@@ -37,14 +37,14 @@ export function createPasswordRecoveryIssuanceRepository(
 ) {
   return {
     async enqueueAtomic(input: {
-      emailKey: string;
+      emailKey: string | null;
       token: string;
       digest: Buffer;
       expiresAt: number;
     }): Promise<void> {
       if (
-        !emailKey(input.emailKey) ||
-        emailKey(input.emailKey) !== input.emailKey ||
+        (input.emailKey !== null &&
+          emailKey(input.emailKey) !== input.emailKey) ||
         !Buffer.isBuffer(input.digest) ||
         input.digest.length !== 32 ||
         !Number.isSafeInteger(input.expiresAt) ||
@@ -55,7 +55,7 @@ export function createPasswordRecoveryIssuanceRepository(
         const account = await tx.query<Row>(
           `SELECT id,profile,lifecycle,security_locked,email_original,email_key,auth_epoch::text
            FROM public.accounts WHERE email_key=$1 FOR UPDATE`,
-          [input.emailKey],
+          [input.emailKey ?? ""],
         );
         const row = account.rows[0];
         // Generic no-op for nonexistent, invited, suspended and locked accounts.
