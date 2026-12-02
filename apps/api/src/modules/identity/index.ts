@@ -58,3 +58,4 @@ export { registerAdminRoutes } from "./admin.routes.js";
 
 export { createEmployeeInvitationAcceptanceRepository } from "./employee-invitation-acceptance.repository.js";
 export { createEmployeeInvitationIssuanceRepository } from "./employee-invitation-issuance.repository.js";
+export { createPasswordRecoveryConsumptionRepository } from "./password-recovery-consumption.repository.js";
