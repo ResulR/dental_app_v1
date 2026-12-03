@@ -2653,6 +2653,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Complément 03/12 :** réservation manuelle dormante sous session propriétaire préparée pour les seules livraisons métier en échec définitif (`permanent_error`), sans aucune tentative ambiguë ni acceptation fournisseur. Verrou de la ligne, refus de bail/état contradictoire, revalidation de l’événement, révision, ressource et destinataire sous la même transaction, retour conditionnel à `pending` et audit durable ; le prévol du livreur reste obligatoire après réservation. Tests avec doubles SQL ajoutés, cinq contrôles synthétiques exécutés ; compilation API, lint et diff réussis. Route et transport non branchés, réception PostgreSQL/navigateur et preuve de non-acceptation des ambiguïtés ouvertes ; aucune remise réelle.
+
 ### 14.8 — Implémenter alertes techniques propriétaires
 - **Statut :** ☐ À faire
 - **Priorité :** Haute

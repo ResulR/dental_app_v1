@@ -3,6 +3,7 @@ import type {
   createApplicationDatabase,
   DatabaseExecutor,
 } from "../../shared/database.js";
+import { createCurrentPermissionsRepository } from "../permissions/index.js";
 import { businessMailIntent } from "./business-event-policy.js";
 import { nextDeliveryRetry, type DeliveryOutcome } from "./delivery-retry.js";
 
@@ -18,6 +19,86 @@ type Candidate = Lease & {
 };
 export type DeliveryLease = Readonly<Lease>;
 export type DeliveryDecision = "eligible" | "cancelled" | "lost";
+
+async function eligibleBusiness(tx: DatabaseExecutor, row: Candidate) {
+  const policy = businessMailIntent(row.type);
+  let eligible = false;
+  if (
+    policy?.audience === "laboratory" &&
+    policy.category === "clinic_registered"
+  ) {
+    const checked = await tx.query(
+      `SELECT c.id FROM public.outbox_events e
+       JOIN public.clinics c ON c.id=e.aggregate_id AND c.id=e.clinic_id
+         AND c.revision=e.aggregate_revision AND c.review_state='pending'
+       JOIN public.accounts sender ON sender.id=c.account_id
+         AND sender.profile='clinic' AND sender.lifecycle='active'
+         AND NOT sender.security_locked
+       JOIN public.accounts a ON a.id=$2
+       WHERE e.id=$1 AND e.type='clinic_registered'
+         AND e.aggregate_type='clinic' AND a.lifecycle='active'
+         AND NOT a.security_locked AND NOT a.credential_reset_required
+         AND ((a.profile='owner' AND EXISTS
+           (SELECT 1 FROM public.owner_slot s WHERE s.singleton=1 AND s.account_id=a.id))
+           OR (a.profile='admin' AND EXISTS
+             (SELECT 1 FROM public.email_category_recipients r
+              WHERE r.category='clinic_registered' AND r.account_id=a.id)
+             AND EXISTS (SELECT 1 FROM public.account_grants g
+              WHERE g.account_id=a.id AND g.permission_code='clinics.manage')))
+       FOR SHARE OF c,sender,a`,
+      [row.event_id, row.target_account_id],
+    );
+    eligible = checked.rows.length === 1;
+  } else if (policy) {
+    // Lock order, recipient and clinic while testing current state. The
+    // configuration/grants are read now but may change after commit.
+    const checked = await tx.query(
+      `SELECT o.id FROM public.outbox_events e
+       JOIN public.orders o ON o.id=e.aggregate_id
+         AND o.clinic_id=e.clinic_id AND o.revision=e.aggregate_revision
+         AND (CASE e.type
+           WHEN 'order_submitted' THEN o.status='pending'
+           WHEN 'order_accepted' THEN o.status='accepted'
+           WHEN 'correction_requested' THEN o.status='correction_requested'
+           WHEN 'order_rejected' THEN o.status='rejected'
+           WHEN 'order_completed' THEN o.status='completed'
+           WHEN 'order_cancelled' THEN o.status='cancelled'
+           ELSE true END)
+       JOIN public.clinics c ON c.id=o.clinic_id
+       JOIN public.accounts sender ON sender.id=c.account_id
+       JOIN public.accounts a ON a.id=$2
+       WHERE e.id=$1 AND e.aggregate_type='order'
+         AND c.review_state='approved' AND NOT c.suspended
+         AND sender.lifecycle='active' AND NOT sender.security_locked
+         AND NOT sender.credential_reset_required
+         AND a.lifecycle='active' AND NOT a.security_locked
+         AND NOT a.credential_reset_required
+         AND (
+           ($3='clinic' AND a.profile='clinic' AND a.id=c.account_id)
+           OR ($3='laboratory' AND e.actor_id=c.account_id AND (
+             (a.profile='owner' AND EXISTS
+               (SELECT 1 FROM public.owner_slot s WHERE s.singleton=1 AND s.account_id=a.id))
+             OR (a.profile='admin' AND EXISTS
+               (SELECT 1 FROM public.email_category_recipients r
+                WHERE r.category=$4 AND r.account_id=a.id)
+               AND EXISTS (SELECT 1 FROM public.account_grants g
+                WHERE g.account_id=a.id AND g.permission_code='orders.read_details')
+               AND EXISTS (SELECT 1 FROM public.account_grants g
+                WHERE g.account_id=a.id AND g.permission_code='orders.read_logistics'))
+           ))
+         )
+       FOR SHARE OF o,c,sender,a`,
+      [
+        row.event_id,
+        row.target_account_id,
+        policy.audience,
+        policy.audience === "laboratory" ? policy.category : null,
+      ],
+    );
+    eligible = checked.rows.length === 1;
+  }
+  return eligible;
+}
 
 // Deliberately not registered in the HTTP runtime or a timer. SQL dates come from
 // the database clock; the caller cannot forge expiry or seize another lease.
@@ -88,83 +169,7 @@ export function createDormantDeliveryRepository(database: Database) {
       );
       const row = selected.rows[0];
       if (!row) return "lost";
-      const policy = businessMailIntent(row.type);
-      let eligible = false;
-      if (
-        policy?.audience === "laboratory" &&
-        policy.category === "clinic_registered"
-      ) {
-        const checked = await tx.query(
-          `SELECT c.id FROM public.outbox_events e
-           JOIN public.clinics c ON c.id=e.aggregate_id AND c.id=e.clinic_id
-             AND c.revision=e.aggregate_revision AND c.review_state='pending'
-           JOIN public.accounts sender ON sender.id=c.account_id
-             AND sender.profile='clinic' AND sender.lifecycle='active'
-             AND NOT sender.security_locked
-           JOIN public.accounts a ON a.id=$2
-           WHERE e.id=$1 AND e.type='clinic_registered'
-             AND e.aggregate_type='clinic' AND a.lifecycle='active'
-             AND NOT a.security_locked AND NOT a.credential_reset_required
-             AND ((a.profile='owner' AND EXISTS
-               (SELECT 1 FROM public.owner_slot s WHERE s.singleton=1 AND s.account_id=a.id))
-               OR (a.profile='admin' AND EXISTS
-                 (SELECT 1 FROM public.email_category_recipients r
-                  WHERE r.category='clinic_registered' AND r.account_id=a.id)
-                 AND EXISTS (SELECT 1 FROM public.account_grants g
-                  WHERE g.account_id=a.id AND g.permission_code='clinics.manage')))
-           FOR SHARE OF c,sender,a`,
-          [row.event_id, row.target_account_id],
-        );
-        eligible = checked.rows.length === 1;
-      } else if (policy) {
-        // Lock order, recipient and clinic while testing current state. The
-        // configuration/grants are read now but may change after commit.
-        const checked = await tx.query(
-          `SELECT o.id FROM public.outbox_events e
-           JOIN public.orders o ON o.id=e.aggregate_id
-             AND o.clinic_id=e.clinic_id AND o.revision=e.aggregate_revision
-             AND (CASE e.type
-               WHEN 'order_submitted' THEN o.status='pending'
-               WHEN 'order_accepted' THEN o.status='accepted'
-               WHEN 'correction_requested' THEN o.status='correction_requested'
-               WHEN 'order_rejected' THEN o.status='rejected'
-               WHEN 'order_completed' THEN o.status='completed'
-               WHEN 'order_cancelled' THEN o.status='cancelled'
-               ELSE true END)
-           JOIN public.clinics c ON c.id=o.clinic_id
-           JOIN public.accounts sender ON sender.id=c.account_id
-           JOIN public.accounts a ON a.id=$2
-           WHERE e.id=$1 AND e.aggregate_type='order'
-             AND c.review_state='approved' AND NOT c.suspended
-             AND sender.lifecycle='active' AND NOT sender.security_locked
-             AND NOT sender.credential_reset_required
-             AND a.lifecycle='active' AND NOT a.security_locked
-             AND NOT a.credential_reset_required
-             AND (
-               ($3='clinic' AND a.profile='clinic' AND a.id=c.account_id)
-               OR ($3='laboratory' AND e.actor_id=c.account_id AND (
-                 (a.profile='owner' AND EXISTS
-                   (SELECT 1 FROM public.owner_slot s WHERE s.singleton=1 AND s.account_id=a.id))
-                 OR (a.profile='admin' AND EXISTS
-                   (SELECT 1 FROM public.email_category_recipients r
-                    WHERE r.category=$4 AND r.account_id=a.id)
-                   AND EXISTS (SELECT 1 FROM public.account_grants g
-                    WHERE g.account_id=a.id AND g.permission_code='orders.read_details')
-                   AND EXISTS (SELECT 1 FROM public.account_grants g
-                    WHERE g.account_id=a.id AND g.permission_code='orders.read_logistics'))
-               ))
-             )
-           FOR SHARE OF o,c,sender,a`,
-          [
-            row.event_id,
-            row.target_account_id,
-            policy.audience,
-            policy.audience === "laboratory" ? policy.category : null,
-          ],
-        );
-        eligible = checked.rows.length === 1;
-      }
-      if (eligible) return "eligible";
+      if (await eligibleBusiness(tx, row)) return "eligible";
       await finish(tx, lease, "cancelled", "RECIPIENT_OR_EVENT_OBSOLETE");
       return "cancelled";
     });
@@ -236,7 +241,75 @@ export function createDormantDeliveryRepository(database: Database) {
     return preflight(lease);
   }
 
-  return { recoverExpired, claim, preflight, authorize, settle };
+  async function reserveManualRetry(
+    actor: { accountId: string; sessionId: string },
+    deliveryId: string,
+  ): Promise<"reserved" | "denied" | "uncertain" | "obsolete" | "unavailable"> {
+    return database.transaction(async (tx) => {
+      await tx.query("SELECT id FROM public.accounts WHERE id=$1 FOR SHARE", [
+        actor.accountId,
+      ]);
+      await tx.query("LOCK TABLE public.account_grants IN SHARE MODE");
+      await tx.query(
+        "SELECT account_id FROM public.owner_slot WHERE singleton=1 FOR SHARE",
+      );
+      await tx.query(
+        "SELECT id FROM public.sessions WHERE id=$1 AND account_id=$2 FOR SHARE",
+        [actor.sessionId, actor.accountId],
+      );
+      const identity =
+        await createCurrentPermissionsRepository(tx).current(actor);
+      if (identity?.profile !== "owner") return "denied";
+      const selected = await tx.query<
+        Candidate & { last_result: string | null }
+      >(
+        `SELECT d.id,d.lease_id,d.attempt_count,d.event_id,d.target_account_id,
+           e.type,last_attempt.result AS last_result
+         FROM public.notification_deliveries d
+         JOIN public.outbox_events e ON e.id=d.event_id
+         LEFT JOIN LATERAL (SELECT n.result FROM public.notification_attempts n
+           WHERE n.delivery_id=d.id ORDER BY n.attempt_number DESC LIMIT 1) last_attempt ON true
+         WHERE d.id=$1 AND d.channel='email' AND d.purpose='business'
+         FOR UPDATE OF d`,
+        [deliveryId],
+      );
+      const row = selected.rows[0];
+      if (!row) return "unavailable";
+      if (row.lease_id || row.last_result !== "permanent_error")
+        return "uncertain";
+      const safe = await tx.query(
+        `SELECT 1 FROM public.notification_deliveries d WHERE d.id=$1
+          AND d.state='failed' AND d.provider_id IS NULL AND d.lease_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM public.notification_attempts n
+            WHERE n.delivery_id=d.id AND n.result IN ('ambiguous','provider_accepted'))`,
+        [deliveryId],
+      );
+      if (!safe.rows.length) return "uncertain";
+      if (!(await eligibleBusiness(tx, row))) return "obsolete";
+      const updated = await tx.query(
+        `UPDATE public.notification_deliveries SET state='pending',
+           next_attempt_at=clock_timestamp() WHERE id=$1 AND state='failed'
+           AND lease_id IS NULL AND provider_id IS NULL RETURNING id`,
+        [deliveryId],
+      );
+      if (updated.rows.length !== 1) return "uncertain";
+      await tx.query(
+        `INSERT INTO public.audit_events(actor_id,action,object_type,object_id,request_id)
+         VALUES($1,'EMAIL_RETRY_RESERVED','process',$2,$3)`,
+        [actor.accountId, deliveryId, randomUUID()],
+      );
+      return "reserved";
+    });
+  }
+
+  return {
+    recoverExpired,
+    claim,
+    preflight,
+    authorize,
+    settle,
+    reserveManualRetry,
+  };
 }
 
 async function finish(

@@ -317,3 +317,75 @@ test("registration delivery rechecks pending clinic, owner or configured manager
   expect(await revoked.queue.preflight(lease)).toBe("cancelled");
   expect(revoked.calls[2].values[2]).toBe("RECIPIENT_OR_EVENT_OBSOLETE");
 });
+
+test("owner reserves only a definitive, current failed business delivery", async () => {
+  const actor = {
+    accountId: "92000000-0000-4000-8000-000000000001",
+    sessionId: "92000000-0000-4000-8000-000000000002",
+  };
+  const owner = {
+    profile: "owner",
+    lifecycle: "active",
+    securityLocked: false,
+    resetRequired: false,
+    sessionValid: true,
+    ownerCurrent: true,
+    clinicId: null,
+    clinicSuspended: null,
+    grants: [],
+  };
+  const failed = {
+    ...lease,
+    lease_id: null,
+    event_id: "event",
+    target_account_id: "target",
+    type: "order_submitted",
+    last_result: "permanent_error",
+  };
+  const accepted = script([
+    [],
+    [],
+    [],
+    [],
+    [owner],
+    [failed],
+    [{ id: "safe" }],
+    [{ id: "order" }],
+    [{ id: lease.id }],
+    [],
+  ]);
+  expect(await accepted.queue.reserveManualRetry(actor, lease.id)).toBe(
+    "reserved",
+  );
+  expect(accepted.calls[6].sql).toContain(
+    "n.result IN ('ambiguous','provider_accepted')",
+  );
+  expect(accepted.calls[7].sql).toContain("o.revision=e.aggregate_revision");
+  expect(accepted.calls[9].sql).toContain("EMAIL_RETRY_RESERVED");
+  const ambiguous = script([
+    [],
+    [],
+    [],
+    [],
+    [owner],
+    [{ ...failed, last_result: "ambiguous" }],
+  ]);
+  expect(await ambiguous.queue.reserveManualRetry(actor, lease.id)).toBe(
+    "uncertain",
+  );
+  const obsolete = script([
+    [],
+    [],
+    [],
+    [],
+    [owner],
+    [failed],
+    [{ id: "safe" }],
+    [],
+  ]);
+  expect(await obsolete.queue.reserveManualRetry(actor, lease.id)).toBe(
+    "obsolete",
+  );
+  const denied = script([[], [], [], [], []]);
+  expect(await denied.queue.reserveManualRetry(actor, lease.id)).toBe("denied");
+});
