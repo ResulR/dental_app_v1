@@ -2655,6 +2655,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 03/12 :** réservation manuelle dormante sous session propriétaire préparée pour les seules livraisons métier en échec définitif (`permanent_error`), sans aucune tentative ambiguë ni acceptation fournisseur. Verrou de la ligne, refus de bail/état contradictoire, revalidation de l’événement, révision, ressource et destinataire sous la même transaction, retour conditionnel à `pending` et audit durable ; le prévol du livreur reste obligatoire après réservation. Tests avec doubles SQL ajoutés, cinq contrôles synthétiques exécutés ; compilation API, lint et diff réussis. Route et transport non branchés, réception PostgreSQL/navigateur et preuve de non-acceptation des ambiguïtés ouvertes ; aucune remise réelle.
 
+- **Complément 03/12 :** commande API propriétaire de réservation et lecture séparée du reçu préparées sous nouveau drapeau fermé par défaut, dépendant également de la lecture de file. Clé de requête UUID conservée dans l’audit sous verrou de livraison ; rejeu de la même clé retourne le reçu sans nouvelle réservation, consultation par le même propriétaire après réponse incertaine sans POST de relance. Les refus ambigus, obsolètes, loués ou déjà acceptés restent appliqués dans la transaction ; prévol du livreur revérifie encore les droits avant toute remise. Cinq contrôles synthétiques, compilation API, lint et diff réussis ; route non activée, UI de relance, recette PostgreSQL et navigateur ouverts. Aucune émission réelle ; la fenêtre entre SQL et fournisseur reste présente.
+
 ### 14.8 — Implémenter alertes techniques propriétaires
 - **Statut :** ☐ À faire
 - **Priorité :** Haute

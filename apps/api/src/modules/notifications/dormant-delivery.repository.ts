@@ -244,6 +244,7 @@ export function createDormantDeliveryRepository(database: Database) {
   async function reserveManualRetry(
     actor: { accountId: string; sessionId: string },
     deliveryId: string,
+    requestId: string,
   ): Promise<"reserved" | "denied" | "uncertain" | "obsolete" | "unavailable"> {
     return database.transaction(async (tx) => {
       await tx.query("SELECT id FROM public.accounts WHERE id=$1 FOR SHARE", [
@@ -275,6 +276,13 @@ export function createDormantDeliveryRepository(database: Database) {
       );
       const row = selected.rows[0];
       if (!row) return "unavailable";
+      const previous = await tx.query(
+        `SELECT id FROM public.audit_events WHERE object_type='process'
+          AND object_id=$1 AND actor_id=$2 AND request_id=$3
+          AND action='EMAIL_RETRY_RESERVED' LIMIT 1`,
+        [deliveryId, actor.accountId, requestId],
+      );
+      if (previous.rows.length) return "reserved";
       if (row.lease_id || row.last_result !== "permanent_error")
         return "uncertain";
       const safe = await tx.query(
@@ -296,13 +304,52 @@ export function createDormantDeliveryRepository(database: Database) {
       await tx.query(
         `INSERT INTO public.audit_events(actor_id,action,object_type,object_id,request_id)
          VALUES($1,'EMAIL_RETRY_RESERVED','process',$2,$3)`,
-        [actor.accountId, deliveryId, randomUUID()],
+        [actor.accountId, deliveryId, requestId],
       );
       return "reserved";
     });
   }
 
+  async function manualRetryReceipt(
+    actor: { accountId: string; sessionId: string },
+    deliveryId: string,
+    requestId: string,
+  ) {
+    return database.transaction(async (tx) => {
+      await tx.query("SELECT id FROM public.accounts WHERE id=$1 FOR SHARE", [
+        actor.accountId,
+      ]);
+      await tx.query("LOCK TABLE public.account_grants IN SHARE MODE");
+      await tx.query(
+        "SELECT account_id FROM public.owner_slot WHERE singleton=1 FOR SHARE",
+      );
+      await tx.query(
+        "SELECT id FROM public.sessions WHERE id=$1 AND account_id=$2 FOR SHARE",
+        [actor.sessionId, actor.accountId],
+      );
+      const identity =
+        await createCurrentPermissionsRepository(tx).current(actor);
+      if (identity?.profile !== "owner") return { kind: "denied" as const };
+      const rows = await tx.query<{ state: string; attempt_count: number }>(
+        `SELECT d.state,d.attempt_count FROM public.audit_events a
+         JOIN public.notification_deliveries d ON d.id=a.object_id
+         WHERE a.object_type='process' AND a.action='EMAIL_RETRY_RESERVED'
+           AND a.object_id=$1 AND a.actor_id=$2 AND a.request_id=$3
+           AND d.channel='email' AND d.purpose='business' LIMIT 1`,
+        [deliveryId, actor.accountId, requestId],
+      );
+      return rows.rows[0]
+        ? {
+            kind: "reserved" as const,
+            state: rows.rows[0].state,
+            attempt_count: rows.rows[0].attempt_count,
+          }
+        : { kind: "unconfirmed" as const };
+    });
+  }
+
   return {
+    manualRetryReceipt,
     recoverExpired,
     claim,
     preflight,

@@ -349,19 +349,24 @@ test("owner reserves only a definitive, current failed business delivery", async
     [],
     [owner],
     [failed],
+    [],
     [{ id: "safe" }],
     [{ id: "order" }],
     [{ id: lease.id }],
     [],
   ]);
-  expect(await accepted.queue.reserveManualRetry(actor, lease.id)).toBe(
-    "reserved",
-  );
-  expect(accepted.calls[6].sql).toContain(
+  expect(
+    await accepted.queue.reserveManualRetry(
+      actor,
+      lease.id,
+      "92000000-0000-4000-8000-000000000003",
+    ),
+  ).toBe("reserved");
+  expect(accepted.calls[7].sql).toContain(
     "n.result IN ('ambiguous','provider_accepted')",
   );
-  expect(accepted.calls[7].sql).toContain("o.revision=e.aggregate_revision");
-  expect(accepted.calls[9].sql).toContain("EMAIL_RETRY_RESERVED");
+  expect(accepted.calls[8].sql).toContain("o.revision=e.aggregate_revision");
+  expect(accepted.calls[10].sql).toContain("EMAIL_RETRY_RESERVED");
   const ambiguous = script([
     [],
     [],
@@ -369,10 +374,15 @@ test("owner reserves only a definitive, current failed business delivery", async
     [],
     [owner],
     [{ ...failed, last_result: "ambiguous" }],
+    [],
   ]);
-  expect(await ambiguous.queue.reserveManualRetry(actor, lease.id)).toBe(
-    "uncertain",
-  );
+  expect(
+    await ambiguous.queue.reserveManualRetry(
+      actor,
+      lease.id,
+      "92000000-0000-4000-8000-000000000003",
+    ),
+  ).toBe("uncertain");
   const obsolete = script([
     [],
     [],
@@ -380,12 +390,23 @@ test("owner reserves only a definitive, current failed business delivery", async
     [],
     [owner],
     [failed],
+    [],
     [{ id: "safe" }],
     [],
   ]);
-  expect(await obsolete.queue.reserveManualRetry(actor, lease.id)).toBe(
-    "obsolete",
-  );
+  expect(
+    await obsolete.queue.reserveManualRetry(
+      actor,
+      lease.id,
+      "92000000-0000-4000-8000-000000000003",
+    ),
+  ).toBe("obsolete");
   const denied = script([[], [], [], [], []]);
-  expect(await denied.queue.reserveManualRetry(actor, lease.id)).toBe("denied");
+  expect(
+    await denied.queue.reserveManualRetry(
+      actor,
+      lease.id,
+      "92000000-0000-4000-8000-000000000003",
+    ),
+  ).toBe("denied");
 });

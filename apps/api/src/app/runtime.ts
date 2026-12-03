@@ -9,6 +9,9 @@ import {
 } from "../modules/drafts/index.js";
 import { auditReadEnabled } from "./audit-read-config.js";
 import { emailQueueReadEnabled } from "./email-queue-read-config.js";
+import { emailQueueRetryEnabled } from "./email-queue-retry-config.js";
+import { createDormantDeliveryRepository } from "../modules/notifications/dormant-delivery.repository.js";
+import { registerEmailQueueRetryRoutes } from "../modules/notifications/email-queue-retry.routes.js";
 import { emailRecipientsEnabled } from "./email-recipients-config.js";
 import {
   createEmailQueueReadService,
@@ -204,6 +207,7 @@ export async function createRuntime(env: NodeJS.ProcessEnv) {
   const enableOrderMessaging = orderMessagingEnabled(env);
   const enableAuditRead = auditReadEnabled(env);
   const enableEmailQueueRead = emailQueueReadEnabled(env);
+  const enableEmailQueueRetry = emailQueueRetryEnabled(env);
   const enableEmailRecipients = emailRecipientsEnabled(env);
   const enableDeliveryBatch = deliveryBatchEnabled(env);
   const enableDeliveryPriority = deliveryPriorityEnabled(env);
@@ -432,6 +436,12 @@ export async function createRuntime(env: NodeJS.ProcessEnv) {
         if (enableEmailQueueRead)
           registerEmailQueueReadRoutes(app, {
             reader: createEmailQueueReadService(database),
+            sessions,
+            origin: config.origin,
+          });
+        if (enableEmailQueueRetry)
+          registerEmailQueueRetryRoutes(app, {
+            retry: createDormantDeliveryRepository(database),
             sessions,
             origin: config.origin,
           });
