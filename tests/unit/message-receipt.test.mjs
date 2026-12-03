@@ -70,3 +70,83 @@ test("receipt must be found in the authorized conversation with own ID, sequence
     ),
   ).toBe(false);
 });
+
+test("an authorized original version confirms a concurrently edited or hidden message", async () => {
+  const { confirmsOriginalMessageVersion } =
+    await import("../../apps/web/src/features/messaging/message-receipt.ts");
+  const edited = {
+    ...page,
+    messages: [
+      { ...page.messages[0], revision: 2, edited: true, body: "Ndryshuar" },
+    ],
+  };
+  const original = {
+    versions: [
+      { version_number: 1, body: "Mesazh", created_at: receipt.created_at },
+    ],
+    next_before_version: null,
+  };
+  expect(
+    confirmsOriginalMessageVersion(
+      edited,
+      uuid(3),
+      "Mesazh",
+      receipt,
+      original,
+    ),
+  ).toBe(true);
+  expect(
+    confirmsOriginalMessageVersion(
+      {
+        ...edited,
+        messages: [{ ...edited.messages[0], hidden: true, body: null }],
+      },
+      uuid(3),
+      "Mesazh",
+      receipt,
+      original,
+    ),
+  ).toBe(true);
+  expect(
+    confirmsOriginalMessageVersion(
+      edited,
+      uuid(3),
+      "Tjetër",
+      receipt,
+      original,
+    ),
+  ).toBe(false);
+  expect(
+    confirmsOriginalMessageVersion(
+      edited,
+      uuid(4),
+      "Mesazh",
+      receipt,
+      original,
+    ),
+  ).toBe(false);
+  expect(
+    confirmsOriginalMessageVersion(
+      edited,
+      uuid(3),
+      "Mesazh",
+      { ...receipt, message_id: uuid(9) },
+      original,
+    ),
+  ).toBe(false);
+  expect(
+    confirmsOriginalMessageVersion(
+      { ...edited, messages: [{ ...edited.messages[0], own: false }] },
+      uuid(3),
+      "Mesazh",
+      receipt,
+      original,
+    ),
+  ).toBe(false);
+  expect(
+    confirmsOriginalMessageVersion(edited, uuid(3), "Mesazh", receipt, {
+      ...original,
+      versions: [],
+    }),
+  ).toBe(false);
+});

@@ -5,7 +5,10 @@ import {
   type MessageSubmissionResult,
 } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
-import { confirmsMessageReceipt } from "./message-receipt.js";
+import {
+  confirmsMessageReceipt,
+  confirmsOriginalMessageVersion,
+} from "./message-receipt.js";
 import {
   openLocalVault,
   readVault,
@@ -28,6 +31,7 @@ import {
   orderMessages,
   sendGeneralMessage,
   sendOrderMessage,
+  textMessageHistory,
 } from "./general-api.js";
 
 export function MessageSendForm({
@@ -199,7 +203,35 @@ export function MessageSendForm({
       signal,
     );
     if (
-      !confirmsMessageReceipt(page, conversationId, request.body ?? "", receipt)
+      confirmsMessageReceipt(page, conversationId, request.body ?? "", receipt)
+    )
+      return;
+    if (
+      page.conversation_id !== conversationId ||
+      !page.messages.some(
+        (row) =>
+          row.id === receipt.message_id &&
+          row.sequence_number === receipt.sequence_number &&
+          row.created_at === receipt.created_at &&
+          row.own &&
+          row.revision > 1,
+      )
+    )
+      throw new Error("MESSAGE_RECEIPT_MISMATCH");
+    const history = await textMessageHistory(kind, {
+      conversation_id: conversationId,
+      message_id: receipt.message_id,
+      before_version: 2,
+    });
+    if (
+      signal.aborted ||
+      !confirmsOriginalMessageVersion(
+        page,
+        conversationId,
+        request.body ?? "",
+        receipt,
+        history,
+      )
     )
       throw new Error("MESSAGE_RECEIPT_MISMATCH");
   }
