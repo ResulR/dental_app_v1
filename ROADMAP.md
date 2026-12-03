@@ -1908,6 +1908,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Préparation16/10 :** Acceptation/refus/version courante et démarrage protégé, historique/audit/outbox atomiques ; périmètre et limites dans docs/ORDER_DECISIONS.md. Aucun workflow complet ni réception SQL déclaré.
 
+- **Complément 03/12 :** revue des chemins de décision et d’édition : le serveur verrouille commande et version avant le passage en fabrication, fixe `manufacturing_version_id` et refuse ensuite les écritures officielles ; les demandes pendantes bloquent le démarrage. L’interface de revue rejette désormais le détail d’une autre commande et un reçu `updated` dont commande, version, révision ou statut contredisent la décision, avant toute confirmation visuelle ; une réponse incertaine exige une relecture sans renvoi automatique. Six assertions Node ciblées réussies ; typage web, lint et diff réussis ; le fichier de test Vitest ajouté n’a pas été exécuté à cause du SIGABRT précédent. Fichiers de fabrication encore indistribuables ; PostgreSQL réel et navigateur non réceptionnés.
+
 ### 10.12 — Implémenter commande liée de remplacement
 - **Statut :** ◐ En cours
 - **Priorité :** Critique

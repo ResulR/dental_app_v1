@@ -7,6 +7,7 @@ import type {
   OrderTrackingDetailSchema,
 } from "@dental-lab/contracts";
 import { createOrderDecisionClient } from "./decision-api.js";
+import { confirmsOrderDecision } from "./decision-receipt.js";
 import { Button } from "../../shared/Button.js";
 import { orderStatusLabels } from "./status-labels.js";
 import { LinkedWorkPanel } from "./LinkedWorkPanel.js";
@@ -93,6 +94,8 @@ export function OrderReviewPanel({
           { order_id: orderId },
           signal,
         );
+        if (order.id !== orderId)
+          throw new Error("ORDER_REVIEW_CONTEXT_MISMATCH");
         next = PageSchema.parse({
           items: [
             Object.fromEntries(
@@ -137,6 +140,15 @@ export function OrderReviewPanel({
     await run(async (signal) => {
       const result = await api.decide(command, signal);
       if (signal.aborted) return;
+      if (
+        result.kind === "updated" &&
+        !confirmsOrderDecision(result, action, {
+          id: item.id,
+          version_id: item.version_id,
+          revision: item.revision,
+        })
+      )
+        throw new Error("ORDER_DECISION_RECEIPT_MISMATCH");
       setPage(null);
       setSelected(null);
       setReason("");
