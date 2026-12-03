@@ -90,7 +90,33 @@ export function createDormantDeliveryRepository(database: Database) {
       if (!row) return "lost";
       const policy = businessMailIntent(row.type);
       let eligible = false;
-      if (policy) {
+      if (
+        policy?.audience === "laboratory" &&
+        policy.category === "clinic_registered"
+      ) {
+        const checked = await tx.query(
+          `SELECT c.id FROM public.outbox_events e
+           JOIN public.clinics c ON c.id=e.aggregate_id AND c.id=e.clinic_id
+             AND c.revision=e.aggregate_revision AND c.review_state='pending'
+           JOIN public.accounts sender ON sender.id=c.account_id
+             AND sender.profile='clinic' AND sender.lifecycle='active'
+             AND NOT sender.security_locked
+           JOIN public.accounts a ON a.id=$2
+           WHERE e.id=$1 AND e.type='clinic_registered'
+             AND e.aggregate_type='clinic' AND a.lifecycle='active'
+             AND NOT a.security_locked AND NOT a.credential_reset_required
+             AND ((a.profile='owner' AND EXISTS
+               (SELECT 1 FROM public.owner_slot s WHERE s.singleton=1 AND s.account_id=a.id))
+               OR (a.profile='admin' AND EXISTS
+                 (SELECT 1 FROM public.email_category_recipients r
+                  WHERE r.category='clinic_registered' AND r.account_id=a.id)
+                 AND EXISTS (SELECT 1 FROM public.account_grants g
+                  WHERE g.account_id=a.id AND g.permission_code='clinics.manage')))
+           FOR SHARE OF c,sender,a`,
+          [row.event_id, row.target_account_id],
+        );
+        eligible = checked.rows.length === 1;
+      } else if (policy) {
         // Lock order, recipient and clinic while testing current state. The
         // configuration/grants are read now but may change after commit.
         const checked = await tx.query(

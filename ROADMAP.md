@@ -2555,6 +2555,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Complément 03/12 :** la revalidation du livreur dormant traite désormais l’avis `clinic_registered` sur sa clinique et sa révision en attente, au lieu de l’annuler systématiquement faute de commande. Le propriétaire actif ou l’administrateur encore configuré et titulaire de `clinics.manage` sont les seuls destinataires admissibles ; une révocation ou une inscription déjà décidée annule l’intention. Six assertions synthétiques, compilation API, lint et diff réussis ; réception PostgreSQL réelle, fenêtre de révocation entre transaction et fournisseur, navigateur et canal privé restent ouverts. Aucun worker ni envoi activé.
+
 ### 14.3 — Implémenter outbox et file de relance e-mail
 
 - **Réception isolée v17 (27/10/2026) :** exécution unique autorisée réussie, 77 assertions, exit 0, `V17_SQL_OK_STOPPED` ; identité du bloqueur exigée avant commit et refus métier après commit dans le scénario. Cluster arrêté, socket absente, captures services/production/sockets identiques. Voir `docs/POSTGRES_DORMANT_DELIVERY_V17_RECEPTION_2026-10-27.md`. Transport réel et réconciliation persistée restent bloqués ; 14.3 demeure partiel.

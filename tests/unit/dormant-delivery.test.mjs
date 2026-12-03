@@ -291,3 +291,29 @@ test("revocation after final authorization exposes the unavoidable external gap"
   expect(permitted).toBe(false);
   expect(settle).toHaveBeenCalledWith(lease, "ambiguous", undefined);
 });
+
+test("registration delivery rechecks pending clinic, owner or configured manager", async () => {
+  const row = {
+    ...lease,
+    event_id: "event",
+    target_account_id: "target",
+    type: "clinic_registered",
+  };
+  const allowed = script([[row], [{ id: "clinic" }]]);
+  expect(await allowed.queue.preflight(lease)).toBe("eligible");
+  const sql = allowed.calls[1].sql;
+  for (const term of [
+    "c.revision=e.aggregate_revision",
+    "c.review_state='pending'",
+    "e.aggregate_type='clinic'",
+    "owner_slot",
+    "email_category_recipients",
+    "clinics.manage",
+    "sender.profile='clinic'",
+  ])
+    expect(sql).toContain(term);
+  expect(sql).not.toContain("JOIN public.orders");
+  const revoked = script([[row], [], []]);
+  expect(await revoked.queue.preflight(lease)).toBe("cancelled");
+  expect(revoked.calls[2].values[2]).toBe("RECIPIENT_OR_EVENT_OBSOLETE");
+});
