@@ -2636,6 +2636,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Complément 03/12 :** entrée d’autorisation sous bail préparée pour le futur livreur : identité du bail, compteur de tentative et échéance SQL sont requis avant de revérifier cycle, révision, non-lus et destinataire sous droits courants ; l’obsolescence annule conditionnellement le même bail. Cinq contrôles synthétiques, compilation API, lint et diff réussis ; test Vitest ajouté mais non exécuté (SIGABRT antérieur). Aucune garantie de révocation instantanée après commit SQL et avant une remise externe : contrat du transport, réception PostgreSQL de 0027 et autorisation d’activation restent ouverts. Aucun worker ni envoi réel.
+
 ### 14.7 — Implémenter consultation et renvoi des emails échoués
 - **Statut :** ◐ En cours — consultation propriétaire paginée et expurgée des états, tentatives, ambiguïtés et codes de rapprochement sous drapeau fermé. Relance manuelle et livraison réelle non activées : contrôle d'obsolescence, réconciliation fournisseur et réception PostgreSQL/navigateur restent nécessaires.
 - **Priorité :** Haute

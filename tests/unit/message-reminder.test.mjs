@@ -161,8 +161,13 @@ function recheckFixture({
   const db = {
     transaction: (work) =>
       work({
-        query: async (sql) => {
+        query: async (sql, values) => {
           calls.push(sql);
+          if (
+            sql.includes("e.aggregate_id AS cycle_id") &&
+            leased !== Boolean(values?.[1])
+          )
+            return { rows: [] };
           if (sql.includes("e.aggregate_id AS cycle_id"))
             return {
               rows: [
@@ -180,8 +185,14 @@ function recheckFixture({
             };
           if (sql.includes("last_reminded_seq::text,revision::text"))
             return { rows: [{ last_reminded_seq: "2", revision }] };
-          if (sql.includes("lease_id IS NULL FOR UPDATE"))
-            return { rows: leased ? [] : [{ id: conversation }] };
+          if (
+            sql.includes("FROM public.notification_deliveries") &&
+            sql.includes("FOR UPDATE")
+          )
+            return {
+              rows:
+                leased === Boolean(values?.[1]) ? [{ id: conversation }] : [],
+            };
           if (sql.includes("JOIN public.conversation_reads r"))
             return { rows: unread ? [{ exists: 1 }] : [] };
           if (sql.includes("FROM public.clinics c JOIN public.accounts a"))
@@ -210,5 +221,28 @@ test("recheck keeps only a currently unread, authorized, matching cycle", async 
         sql.includes("cancellation_code='REMINDER_OBSOLETE'"),
       ),
     ).toBe(expected === "cancelled");
+  }
+});
+
+test("leased reminder revalidates the same cycle and recipient before handoff", async () => {
+  const lease = {
+    id: conversation,
+    lease_id: "91000000-0000-4000-8000-000000000005",
+    attempt_count: 2,
+  };
+  for (const [input, expected] of [
+    [{ leased: true }, "eligible"],
+    [{ leased: true, recipient: false }, "cancelled"],
+    [{ leased: true, unread: false }, "cancelled"],
+    [{ leased: true, revision: "3" }, "cancelled"],
+    [{}, "lost"],
+  ]) {
+    const f = recheckFixture(input);
+    expect(await createMessageReminderRepository(f.db).authorize(lease)).toBe(
+      expected,
+    );
+    expect(f.calls[0]).toContain(
+      "d.attempt_count=$3 AND d.lease_until>clock_timestamp()",
+    );
   }
 });

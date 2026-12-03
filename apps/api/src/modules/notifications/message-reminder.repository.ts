@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { DeliveryLease } from "./dormant-delivery.repository.js";
 import type { createApplicationDatabase } from "../../shared/database.js";
 
 // Dormant generator: no route, timer or delivery worker imports this repository.
@@ -12,6 +13,7 @@ export function createMessageReminderRepository(
     // No address or message body is read; a stale intent is cancelled in place.
     async recheck(
       deliveryId: string,
+      lease?: DeliveryLease,
     ): Promise<"eligible" | "cancelled" | "lost"> {
       return db.transaction(async (tx) => {
         const intents = await tx.query<{
@@ -25,8 +27,11 @@ export function createMessageReminderRepository(
            FROM public.notification_deliveries d
            JOIN public.outbox_events e ON e.id=d.event_id
            WHERE d.id=$1 AND d.channel='email' AND d.purpose='message_reminder'
-             AND e.type='message_reminder' AND e.aggregate_type='process'`,
-          [deliveryId],
+             AND e.type='message_reminder' AND e.aggregate_type='process'
+             AND d.state='pending'
+             AND ($2::uuid IS NULL AND d.lease_id IS NULL
+               OR d.lease_id=$2 AND d.attempt_count=$3 AND d.lease_until>clock_timestamp())`,
+          [deliveryId, lease?.lease_id ?? null, lease?.attempt_count ?? null],
         );
         const intent = intents.rows[0];
         if (!intent) return "lost";
@@ -51,8 +56,11 @@ export function createMessageReminderRepository(
           : { rows: [] };
         const deliveries = await tx.query(
           `SELECT id FROM public.notification_deliveries
-           WHERE id=$1 AND state='pending' AND lease_id IS NULL FOR UPDATE`,
-          [deliveryId],
+           WHERE id=$1 AND state='pending'
+             AND ($2::uuid IS NULL AND lease_id IS NULL
+               OR lease_id=$2 AND attempt_count=$3 AND lease_until>clock_timestamp())
+           FOR UPDATE`,
+          [deliveryId, lease?.lease_id ?? null, lease?.attempt_count ?? null],
         );
         if (deliveries.rows.length !== 1) return "lost";
         let valid = Boolean(
@@ -107,11 +115,17 @@ export function createMessageReminderRepository(
         await tx.query(
           `UPDATE public.notification_deliveries SET state='cancelled',
              cancellation_code='REMINDER_OBSOLETE' WHERE id=$1 AND state='pending'
-             AND lease_id IS NULL`,
-          [deliveryId],
+             AND ($2::uuid IS NULL AND lease_id IS NULL
+               OR lease_id=$2 AND attempt_count=$3 AND lease_until>clock_timestamp())`,
+          [deliveryId, lease?.lease_id ?? null, lease?.attempt_count ?? null],
         );
         return "cancelled";
       });
+    },
+    // A future sender must call this with its current lease immediately before
+    // handoff. The SQL decision cannot fence a subsequent external request.
+    authorize(lease: DeliveryLease) {
+      return this.recheck(lease.id, lease);
     },
     async generateBatch() {
       return db.transaction(async (tx) => {
