@@ -59,6 +59,7 @@ export function OrderTrackingPanel({
     [clock, setClock] = useState(() => new Date()),
     [busy, setBusy] = useState(false),
     [readyOnly, setReadyOnly] = useState(false),
+    [readyListGeneration, setReadyListGeneration] = useState(0),
     [displayedView, setDisplayedView] = useState("active"),
     [message, setMessage] = useState("");
   const [duplicate, setDuplicate] = useState<OrderEditView | null>(null);
@@ -184,6 +185,7 @@ export function OrderTrackingPanel({
           setDateKind("requested");
         }
         if (ready) {
+          setReadyListGeneration((current) => current + 1);
           setView("active");
           setStatus("completed");
           setQ("");
@@ -425,7 +427,7 @@ export function OrderTrackingPanel({
         import.meta.env.VITE_DENTAL_LAB_DELIVERY_BATCH_ENABLED === "true" && (
           <ReadyDeliveryBatch
             accountId={accountId}
-            key={page.items.map((row) => row.id).join(":")}
+            key={`${accountId}:${readyListGeneration}`}
             rows={page.items}
             onFinished={(text) => {
               setPage(null);
