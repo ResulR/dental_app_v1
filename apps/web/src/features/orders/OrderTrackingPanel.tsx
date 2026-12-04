@@ -437,7 +437,8 @@ export function OrderTrackingPanel({
             accountId={accountId}
             key={`${accountId}:${readyListGeneration}`}
             rows={page.items}
-            onFinished={(text) => {
+            onFinished={(text, delivered) => {
+              setDeliveredId(delivered ?? null);
               setPage(null);
               setDetail(null);
               setMessage(text);

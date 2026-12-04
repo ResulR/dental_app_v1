@@ -11,7 +11,7 @@ export const DeliveryBatchCommandSchema = z.strictObject({
   confirmed: z.literal(true),
   items: z
     .array(DeliveryBatchItemSchema)
-    .min(2)
+    .min(1)
     .max(10)
     .superRefine((items, ctx) => {
       const seen = new Set<string>();
@@ -38,7 +38,7 @@ export const DeliveryBatchResultSchema = z.discriminatedUnion("kind", [
       .array(
         z.strictObject({ order_id: z.uuid(), revision: RevisionSchema.min(1) }),
       )
-      .min(2)
+      .min(1)
       .max(10),
   }),
   z.strictObject({ kind: z.literal("conflict") }),

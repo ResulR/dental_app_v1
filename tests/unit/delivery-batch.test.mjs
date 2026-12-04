@@ -175,6 +175,9 @@ test("strict confirmation, unique selection and bounded lot", () => {
   expect(
     DeliveryBatchCommandSchema.safeParse({ ...command(), items: [items[0]] })
       .success,
+  ).toBe(true);
+  expect(
+    DeliveryBatchCommandSchema.safeParse({ ...command(), items: [] }).success,
   ).toBe(false);
 });
 test("commits each order and all traces, then returns same receipt on retry", async () => {
@@ -260,4 +263,25 @@ test("two submissions sharing a receipt serialize and deliver only once in a tra
   expect(
     state.writes.filter((s) => s.startsWith("UPDATE public.orders")),
   ).toHaveLength(2);
+});
+test("single delivery uses the same durable receipt and cannot change its intent", async () => {
+  const { db, state } = fixture();
+  const service = createDeliveryBatchService(db);
+  const single = { ...command(), items: [items[0]] };
+  const first = await service.deliver(actor, single);
+  expect(first.result.kind).toBe("delivered");
+  expect(first.result.items).toEqual([
+    { order_id: items[0].order_id, revision: 2 },
+  ]);
+  expect(
+    await service.receipt(actor, { receipt_id: single.receipt_id }),
+  ).toEqual(first);
+  expect(await service.deliver(actor, single)).toEqual(first);
+  expect(
+    state.writes.filter((s) => s.startsWith("UPDATE public.orders")),
+  ).toHaveLength(1);
+  expect(
+    (await service.deliver(actor, { ...single, items: [items[1]] })).result
+      .kind,
+  ).toBe("receipt_mismatch");
 });

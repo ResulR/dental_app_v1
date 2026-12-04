@@ -41,7 +41,7 @@ export function ReadyDeliveryBatch({
   accountId,
 }: {
   rows: { id: string; number: string; status: string }[];
-  onFinished: (message: string) => void;
+  onFinished: (message: string, deliveredId?: string) => void;
   accountId: string;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
@@ -181,7 +181,7 @@ export function ReadyDeliveryBatch({
     }
   }
   async function prepare() {
-    if (!ready || intent || selected.length < 2 || selected.length > 10) return;
+    if (!ready || intent || selected.length < 1 || selected.length > 10) return;
     await run(async (signal) => {
       const contexts: Context[] = [];
       for (const id of selected) {
@@ -252,6 +252,7 @@ export function ReadyDeliveryBatch({
           response.items.length +
           " porosi. Fatura: " +
           response.receipt_id,
+        response.items.length === 1 ? response.items[0]?.order_id : undefined,
       );
     } else {
       setMessage(
@@ -451,7 +452,7 @@ export function ReadyDeliveryBatch({
               </label>
             ))}
           <Button
-            disabled={busy || selected.length < 2}
+            disabled={busy || selected.length < 1}
             onClick={() => void prepare()}
           >
             Verifiko përzgjedhjen
@@ -467,7 +468,7 @@ export function ReadyDeliveryBatch({
                   .join(", ")}
               </p>
               <label>
-                Mënyra e dorëzimit për të gjithë lotin
+                Mënyra e dorëzimit për përzgjedhjen
                 <select
                   value={mode}
                   onChange={(e) => {
@@ -488,11 +489,11 @@ export function ReadyDeliveryBatch({
                   checked={confirmed}
                   onChange={(e) => setConfirmed(e.target.checked)}
                 />
-                Konfirmoj daljen fizike të të gjitha porosive. Nuk dërgohet
+                Konfirmoj daljen fizike të porosive të zgjedhura. Nuk dërgohet
                 e-mail.
               </label>
               <Button disabled={!confirmed} onClick={() => void deliver()}>
-                Dorëzo të gjithë lotin
+                Konfirmo dorëzimin
               </Button>
             </fieldset>
           )}

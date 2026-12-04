@@ -151,27 +151,45 @@ export function OrderLifecycleActions({
                 Shëno si të përfunduar
               </Button>
             )}
-          {context.status === "completed" && can("delivery.mark_delivered") && (
-            <>
-              <label>
-                Mënyra e dorëzimit
-                <select value={mode} onChange={(e) => setMode(e.target.value)}>
-                  <option value="laboratory_delivery">
-                    Dorëzim nga laboratori
-                  </option>
-                  <option value="clinic_pickup">Tërheqje nga klinika</option>
-                  <option value="external_courier">Korrier i jashtëm</option>
-                </select>
-              </label>
+          {context.status === "completed" &&
+            can("delivery.mark_delivered") &&
+            import.meta.env.VITE_DENTAL_LAB_DELIVERY_BATCH_ENABLED ===
+              "true" && (
               <p>
-                Konfirmoni daljen fizike nga laboratori. Nuk dërgohet e-mail për
-                dorëzimin.
+                Përdorni « Punët gati për dorëzim » për faturën e ruajtur dhe
+                rikuperimin.
               </p>
-              <Button disabled={!confirmed} onClick={() => void act("deliver")}>
-                Shëno si të dorëzuar
-              </Button>
-            </>
-          )}
+            )}
+          {context.status === "completed" &&
+            can("delivery.mark_delivered") &&
+            import.meta.env.VITE_DENTAL_LAB_DELIVERY_BATCH_ENABLED !==
+              "true" && (
+              <>
+                <label>
+                  Mënyra e dorëzimit
+                  <select
+                    value={mode}
+                    onChange={(e) => setMode(e.target.value)}
+                  >
+                    <option value="laboratory_delivery">
+                      Dorëzim nga laboratori
+                    </option>
+                    <option value="clinic_pickup">Tërheqje nga klinika</option>
+                    <option value="external_courier">Korrier i jashtëm</option>
+                  </select>
+                </label>
+                <p>
+                  Konfirmoni daljen fizike nga laboratori. Nuk dërgohet e-mail
+                  për dorëzimin.
+                </p>
+                <Button
+                  disabled={!confirmed}
+                  onClick={() => void act("deliver")}
+                >
+                  Shëno si të dorëzuar
+                </Button>
+              </>
+            )}
           {context.status === "delivered" && can("delivery.correct") && (
             <Button
               disabled={!reason.trim()}
