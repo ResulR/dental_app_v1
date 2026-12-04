@@ -88,6 +88,7 @@ test("calendar planning affordance is gated while read-only calendar remains ava
     );
   expect(render(false)).toContain("Kalendari i punëve");
   expect(render(false)).not.toContain("tërhiqni punën");
+  expect(render(false)).toContain("Rifresko kalendarin");
   expect(render(true)).toContain("tërhiqni punën");
   expect(render(true)).toContain("Ndrysho datën");
 });

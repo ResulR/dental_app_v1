@@ -371,6 +371,13 @@ export function DeliveryCalendar({
   const [anchor, setAnchor] = useState(() => laboratoryToday());
   const [reload, setReload] = useState(0);
   const period = useMemo(() => calendarPeriod(mode, anchor), [mode, anchor]);
+  useEffect(() => {
+    const resume = () => {
+      if (!document.hidden) setReload((current) => current + 1);
+    };
+    document.addEventListener("visibilitychange", resume);
+    return () => document.removeEventListener("visibilitychange", resume);
+  }, []);
   return (
     <section aria-label="Kalendari i punëve">
       <h3>Kalendari i punëve</h3>
@@ -389,6 +396,9 @@ export function DeliveryCalendar({
           Më parë
         </Button>
         <Button onClick={() => setAnchor(laboratoryToday())}>Sot</Button>
+        <Button onClick={() => setReload((current) => current + 1)}>
+          Rifresko kalendarin
+        </Button>
         <Button onClick={() => setAnchor(shiftCalendar(mode, anchor, 1))}>
           Më pas
         </Button>
