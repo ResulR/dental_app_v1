@@ -79,6 +79,17 @@ export function mergeMessagePage(
     next_after_seq: incoming.next_after_seq,
   };
 }
+export function confirmsReadReceipt(
+  receipt: { conversation_id: string; last_read_seq: number },
+  conversationId: string,
+  through: number,
+) {
+  return (
+    receipt.conversation_id === conversationId &&
+    receipt.last_read_seq >= through
+  );
+}
+
 export function contiguousReadThrough(
   lastReadSeq: number,
   actuallyVisible: ReadonlySet<number>,

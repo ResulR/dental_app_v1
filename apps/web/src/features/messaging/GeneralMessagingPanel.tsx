@@ -14,6 +14,7 @@ import {
   hasAuthorizedConversation,
   contiguousReadThrough,
   confirmsMutatedMessage,
+  confirmsReadReceipt,
   mergeMessagePage,
 } from "./message-sync.js";
 import {
@@ -35,12 +36,14 @@ export function GeneralMessagingPanel({
   orderId,
   generalClinicId,
   accountId,
+  onInboxChanged,
 }: {
   clinic: boolean;
   canReply: boolean;
   orderId?: string;
   generalClinicId?: string;
   accountId: string;
+  onInboxChanged?: () => void;
 }) {
   const [conversations, setConversations] = useState<Conversations | null>(
     null,
@@ -163,6 +166,8 @@ export function GeneralMessagingPanel({
     const controller = new AbortController();
     void fetchMessages({ conversation_id: selected }, controller.signal)
       .then((page) => {
+        if (page.conversation_id !== selected)
+          throw new Error("MESSAGE_CONVERSATION_MISMATCH");
         if (!controller.signal.aborted) {
           setMessages(page);
           setConnection("connected");
@@ -272,6 +277,8 @@ export function GeneralMessagingPanel({
           setConnection(caughtUp ? "connected" : "waiting");
       } else {
         const page = await fetchMessages({ conversation_id: selected });
+        if (page.conversation_id !== selected)
+          throw new Error("MESSAGE_CONVERSATION_MISMATCH");
         if (epoch === selectionEpoch.current) {
           setMessages(page);
           setConnection("connected");
@@ -346,6 +353,11 @@ export function GeneralMessagingPanel({
         })
           .then((receipt) => {
             if (!active) return;
+            if (!confirmsReadReceipt(receipt, selected, through)) {
+              setMessages(null);
+              setNotice("Leximi nuk u verifikua. Rifreskoni bisedën.");
+              return;
+            }
             setMessages((previous) =>
               previous?.conversation_id === receipt.conversation_id
                 ? {
@@ -357,6 +369,7 @@ export function GeneralMessagingPanel({
                   }
                 : previous,
             );
+            onInboxChanged?.();
             void loadConversationCounts(selected)
               .then((page) => {
                 if (active)
@@ -401,7 +414,7 @@ export function GeneralMessagingPanel({
         setReading(false);
       }
     };
-  }, [selected, messages, acknowledge, loadConversationCounts]);
+  }, [selected, messages, acknowledge, loadConversationCounts, onInboxChanged]);
   useEffect(() => {
     if (!selected) return;
     let active = true;
@@ -818,25 +831,29 @@ export function GeneralMessagingPanel({
               mesazhe të reja.
             </p>
           )}
-          <MessageSendForm
-            key={`${accountId}:${selected}`}
-            accountId={accountId}
-            conversationId={selected}
-            clinicId={
-              conversations?.items.find((item) => item.id === selected)
-                ?.clinic_id ?? ""
-            }
-            {...(orderId ? { orderId } : {})}
-            canReply={canReply}
-            closed={closed}
-            onSent={() =>
-              void refresh().catch(() =>
-                setNotice(
-                  "Mesazhi u verifikua, por lista nuk u përditësua. Rifreskoni bisedën.",
-                ),
-              )
-            }
-          />
+          {messages?.conversation_id === selected &&
+            conversations?.items.some((item) => item.id === selected) && (
+              <MessageSendForm
+                key={`${accountId}:${selected}`}
+                accountId={accountId}
+                conversationId={selected}
+                clinicId={
+                  conversations?.items.find((item) => item.id === selected)
+                    ?.clinic_id ?? ""
+                }
+                {...(orderId ? { orderId } : {})}
+                canReply={canReply}
+                closed={closed}
+                onSent={() => {
+                  onInboxChanged?.();
+                  void refresh().catch(() =>
+                    setNotice(
+                      "Mesazhi u verifikua, por lista nuk u përditësua. Rifreskoni bisedën.",
+                    ),
+                  );
+                }}
+              />
+            )}
         </>
       )}
       {notice && <p role="alert">{notice}</p>}

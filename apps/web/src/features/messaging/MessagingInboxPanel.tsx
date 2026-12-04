@@ -135,6 +135,13 @@ export function MessagingInboxPanel({
       document.removeEventListener("visibilitychange", resume);
     };
   }, [refresh]);
+  const inboxChanged = useCallback(() => {
+    void refresh().catch(() => {
+      setPage(null);
+      setSelected(null);
+      setNotice("Bisedat nuk u ngarkuan ose lejet ndryshuan.");
+    });
+  }, [refresh]);
   async function open(item: Item) {
     const epoch = ++openEpoch.current;
     requestEpoch.current++;
@@ -284,6 +291,7 @@ export function MessagingInboxPanel({
           </Button>
           <GeneralMessagingPanel
             accountId={accountId}
+            onInboxChanged={inboxChanged}
             key={selected.conversation_id}
             clinic={false}
             canReply={permissions.includes(

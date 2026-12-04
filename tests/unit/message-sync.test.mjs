@@ -7,6 +7,7 @@ import {
   hasAuthorizedConversation,
   contiguousReadThrough,
   confirmsMutatedMessage,
+  confirmsReadReceipt,
   mergeMessagePage,
 } from "../../apps/web/src/features/messaging/message-sync.ts";
 
@@ -245,4 +246,13 @@ test("cancelled conversation read cannot block or release the next conversation"
   expect(flight.busy).toBe(true);
   expect(flight.finish(next)).toBe(true);
   expect(flight.busy).toBe(false);
+});
+
+test("a read receipt must belong to the selected conversation and cover the request", () => {
+  const receipt = { conversation_id: id, last_read_seq: 8 };
+  expect(confirmsReadReceipt(receipt, id, 8)).toBe(true);
+  expect(confirmsReadReceipt(receipt, id, 9)).toBe(false);
+  expect(
+    confirmsReadReceipt({ ...receipt, conversation_id: "foreign" }, id, 8),
+  ).toBe(false);
 });
