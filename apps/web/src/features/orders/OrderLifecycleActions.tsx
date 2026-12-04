@@ -6,6 +6,7 @@ import type {
 } from "@dental-lab/contracts";
 import { createOrderLifecycleClient } from "./lifecycle-api.js";
 import { orderStatusLabels } from "./status-labels.js";
+import { confirmsLifecycleUpdate } from "./lifecycle-receipt.js";
 import { Button } from "../../shared/Button.js";
 const api = createOrderLifecycleClient();
 const reasons = {
@@ -28,7 +29,7 @@ export function OrderLifecycleActions({
   permissions: ReturnType<
     typeof EffectivePermissionsSchema.parse
   >["permissions"];
-  onFinished: (message: string) => void;
+  onFinished: (message: string, deliveredId?: string) => void;
 }) {
   const [context, setContext] = useState<ReturnType<
       typeof OrderLifecycleContextSchema.parse
@@ -98,7 +99,10 @@ export function OrderLifecycleActions({
     };
     await run(async (signal) => {
       const result = await api.decide(command, signal);
-      if (result.kind === "updated" && result.order_id !== orderId)
+      if (
+        result.kind === "updated" &&
+        !confirmsLifecycleUpdate(command as OrderLifecycle, result)
+      )
         throw new Error("ORDER_RESULT_MISMATCH");
       if (signal.aborted) return;
       setContext(null);
@@ -112,6 +116,7 @@ export function OrderLifecycleActions({
           : result.kind === "blocked"
             ? reasons[result.reason] + " Ringarkoni porosinë."
             : "Versioni ose statusi ndryshoi. Ringarkoni porosinë.",
+        result.kind === "updated" && action === "deliver" ? orderId : undefined,
       );
     });
   }

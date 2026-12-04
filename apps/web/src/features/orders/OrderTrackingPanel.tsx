@@ -63,6 +63,7 @@ export function OrderTrackingPanel({
     [displayedView, setDisplayedView] = useState("active"),
     [message, setMessage] = useState("");
   const [duplicate, setDuplicate] = useState<OrderEditView | null>(null);
+  const [deliveredId, setDeliveredId] = useState<string | null>(null);
   const [chatOrder, setChatOrder] = useState<{
     id: string;
     number: string;
@@ -165,6 +166,7 @@ export function OrderTrackingPanel({
         setReadyOnly(ready || (!!after && readyOnly && !archive));
         setDetail(null);
         setChatOrder(null);
+        setDeliveredId(null);
         if (archive) {
           setView("archive");
           setStatus("");
@@ -243,7 +245,8 @@ export function OrderTrackingPanel({
     };
   }, []);
   function orderActions(orderId: string) {
-    function finished(text: string) {
+    function finished(text: string, delivered?: string) {
+      setDeliveredId(delivered ?? null);
       setPage(null);
       setDetail(null);
       setMessage(text);
@@ -406,6 +409,11 @@ export function OrderTrackingPanel({
       >
         Hap arkivin
       </Button>
+      {deliveredId && (
+        <Button disabled={busy} onClick={() => void open(deliveredId)}>
+          Hap ndjekjen e porosisë së dorëzuar
+        </Button>
+      )}
       {clinic && retouchReceipt && (
         <div>
           <p role="status">
