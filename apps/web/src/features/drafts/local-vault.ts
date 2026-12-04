@@ -21,7 +21,8 @@ export type VaultRecordId =
   | "clinic-retouch-submission"
   | "laboratory-clinic-order"
   | "laboratory-delivery-batch"
-  | "messaging-send-intent";
+  | "messaging-send-intent"
+  | "email-retry-intent";
 type StoredDraft = {
   accountId: string;
   draftId: string;

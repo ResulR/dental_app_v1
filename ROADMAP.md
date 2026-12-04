@@ -2657,6 +2657,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 03/12 :** commande API propriétaire de réservation et lecture séparée du reçu préparées sous nouveau drapeau fermé par défaut, dépendant également de la lecture de file. Clé de requête UUID conservée dans l’audit sous verrou de livraison ; rejeu de la même clé retourne le reçu sans nouvelle réservation, consultation par le même propriétaire après réponse incertaine sans POST de relance. Les refus ambigus, obsolètes, loués ou déjà acceptés restent appliqués dans la transaction ; prévol du livreur revérifie encore les droits avant toute remise. Cinq contrôles synthétiques, compilation API, lint et diff réussis ; route non activée, UI de relance, recette PostgreSQL et navigateur ouverts. Aucune émission réelle ; la fenêtre entre SQL et fournisseur reste présente.
 
+- **Complément 04/12 :** panneau albanais propriétaire de relance préparé derrière drapeau web fermé, avec sélection explicite, confirmation, coffre AES-GCM par compte pour la livraison et la clé UUID avant appel réseau, une seule intention en attente, garde double clic et relecture volontaire du reçu sans nouveau POST de réservation. Le retrait local exige un reçu confirmé. L’état, les tentatives et résultats demeurent visibles dans la file ; l’API conserve sa vérification sous bail après réservation. Typage web, lint et diff réussis ; test navigateur IndexedDB, réception PostgreSQL et activation différés. Aucun worker ni fournisseur branché ; la fenêtre SQL/fournisseur n’est pas éliminée.
+
 ### 14.8 — Implémenter alertes techniques propriétaires
 - **Statut :** ☐ À faire
 - **Priorité :** Haute

@@ -280,6 +280,7 @@ export function App() {
                   <PermissionBoundary identity={identity} allowClinic={false}>
                     <EmailQueuePanel
                       key={identity.account_id + "-email-queue"}
+                      accountId={identity.account_id}
                     />
                   </PermissionBoundary>
                 )}

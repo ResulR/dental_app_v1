@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { EmailQueuePageSchema } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
+import { EmailRetryControl } from "./EmailRetryControl.js";
 import { createEmailQueueClient } from "./email-queue-api.js";
 type Page = ReturnType<typeof EmailQueuePageSchema.parse>;
 const read = createEmailQueueClient();
@@ -16,8 +17,9 @@ const attempts = {
   permanent_error: "Gabim i përhershëm",
   ambiguous: "Përgjigje e pasigurt — kërkohet rakordim",
 };
-export function EmailQueuePanel() {
+export function EmailQueuePanel({ accountId }: { accountId: string }) {
   const [filter, setFilter] = useState("");
+  const [selectedRetry, setSelectedRetry] = useState<string | null>(null);
   const [page, setPage] = useState<Page | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -115,6 +117,37 @@ export function EmailQueuePanel() {
             {item.state === "pending" && (
               <p>Kontrolli tjetër: {item.next_attempt_at}</p>
             )}
+            {import.meta.env.VITE_DENTAL_LAB_EMAIL_QUEUE_RETRY_ENABLED ===
+              "true" &&
+              item.purpose === "business" && (
+                <>
+                  <Button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      setSelectedRetry(
+                        selectedRetry === item.id ? null : item.id,
+                      )
+                    }
+                  >
+                    {selectedRetry === item.id
+                      ? "Mbyll veprimin"
+                      : "Shqyrto përsëritjen / reçetën"}
+                  </Button>
+                  {selectedRetry === item.id && (
+                    <EmailRetryControl
+                      key={`${accountId}:${item.id}`}
+                      accountId={accountId}
+                      deliveryId={item.id}
+                      canReserve={
+                        item.state === "failed" &&
+                        item.last_result === "permanent_error"
+                      }
+                      onChanged={() => void load()}
+                    />
+                  )}
+                </>
+              )}
           </li>
         ))}
       </ol>
