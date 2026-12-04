@@ -155,7 +155,7 @@ export function OrderTrackingPanel({
       const next = await api.search(parsed.data, signal);
       if (!signal.aborted) {
         lastQuery.current = parsed.data;
-        if (after && page && !readyOnly) {
+        if (after && page) {
           const merged = appendTrackingPage(page, next, after);
           if (!merged) throw new Error("ORDER_SEARCH_PERMISSION_CHANGED");
           setPage(merged);

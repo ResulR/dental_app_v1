@@ -2914,7 +2914,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
 ### 16.5 — Implémenter Prêts à livrer
-- **Statut :** ◐ Partiel — raccourci laboratoire réservé à `delivery.mark_delivered`, liste serveur filtrée `Terminée`, pagination et action individuelle existante avec mode/confirmation ; son panneau rejette un contexte ou reçu d’une autre commande avant décision ; recette PostgreSQL et UX restent à réaliser.
+- **Statut :** ◐ Partiel — raccourci laboratoire réservé à `delivery.mark_delivered`, liste serveur filtrée `Terminée`, pagination conservant les pages déjà chargées sous le filtre `Terminée` et action individuelle existante avec mode/confirmation ; son panneau rejette un contexte ou reçu d’une autre commande avant décision ; recette PostgreSQL et UX restent à réaliser.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Planning, livraisons, archives et recherche
