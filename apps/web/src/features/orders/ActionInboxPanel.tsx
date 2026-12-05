@@ -49,7 +49,12 @@ export function ActionInboxPanel() {
         c.signal,
       );
       if (!c.signal.aborted) {
-        if (next && page && JSON.stringify(page.permissions) !== JSON.stringify(result.permissions))
+        if (
+          next &&
+          page &&
+          JSON.stringify(page.permissions) !==
+            JSON.stringify(result.permissions)
+        )
           setSelected(null);
         setPage(next && page ? appendActionInboxPage(page, result) : result);
       }
@@ -109,6 +114,9 @@ export function ActionInboxPanel() {
         <div key={selected.kind + selected.id + ":" + selected.revision}>
           {selected.kind === "registration" ? (
             <ClinicReviewPanel
+              onApplied={() =>
+                finished("Vendimi për klinikën u ruajt. Ringarkoni veprimet.")
+              }
               initialClinic={{
                 id: selected.id,
                 name: selected.clinic_name,

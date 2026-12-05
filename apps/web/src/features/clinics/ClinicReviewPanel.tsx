@@ -10,7 +10,11 @@ import { createClinicReviewClient } from "./review-api.js";
 const api = createClinicReviewClient();
 export function ClinicReviewPanel({
   initialClinic,
-}: { initialClinic?: ClinicReviewQueue["items"][number] } = {}) {
+  onApplied,
+}: {
+  initialClinic?: ClinicReviewQueue["items"][number];
+  onApplied?: () => void;
+} = {}) {
   const [queue, setQueue] = useState<ClinicReviewQueue | null>(null);
   const [previousCursors, setPreviousCursors] = useState<string[]>([]);
   const [currentAfter, setCurrentAfter] = useState<string | undefined>();
@@ -84,6 +88,10 @@ export function ClinicReviewPanel({
         signal,
       );
       if (signal.aborted) return;
+      if (result === "applied" && onApplied) {
+        onApplied();
+        return;
+      }
       setMessage(
         result === "applied"
           ? "Vendimi u ruajt. Ringarkoni listën."
