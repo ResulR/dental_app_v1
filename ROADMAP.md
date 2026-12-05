@@ -1969,7 +1969,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne :** 7 tests ciblés réussis (doubles/HTTP et régression revue), builds contrats/API/web, types web, lint, frontières, contrats et workspace réussis.
 - **Application PostgreSQL :** aucune, aucune nouvelle migration.
 - **Réception finale :** SQL réel/ACL/concurrence de lecture et navigateur différés.
-- **Complément 24/11 :** la file conserve les pages déjà parcourues sans doublon ; nouvelle lecture repart de zéro et toute variation des permissions abandonne les lignes précédentes. Un curseur répété arrête la pagination. Les doublons internes d’une page entrante sont également écartés sans remplacer la première occurrence affichée. Une décision de clinique confirmée retire désormais la demande de la file parente ; refus et réponses incertaines conservent le message local. Réception navigateur différée.
+- **Complément 24/11 :** la file conserve les pages déjà parcourues sans doublon ; nouvelle lecture repart de zéro et toute variation des permissions abandonne les lignes précédentes. Un curseur répété arrête la pagination. Les doublons internes d’une page entrante sont également écartés sans remplacer la première occurrence affichée. Une décision de commande confirmée retire sa ligne de la file en conservant le panneau de relecture du reçu ; une décision de clinique confirmée retire désormais la demande de la file parente ; refus et réponses incertaines conservent le message local. Réception navigateur différée.
 
 ### 10.15 — Tester concurrence métier extrême
 - **Statut :** ◐ Scénarios hors ligne en cours ; réception concurrente PostgreSQL différée

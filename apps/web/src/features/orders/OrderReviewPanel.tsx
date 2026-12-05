@@ -30,8 +30,10 @@ const blocked = {
 export function OrderReviewPanel({
   permissions,
   orderId,
+  onApplied,
 }: {
   orderId?: string;
+  onApplied?: (orderId: string) => void;
   permissions: ReturnType<
     typeof EffectivePermissionsSchema.parse
   >["permissions"];
@@ -153,6 +155,7 @@ export function OrderReviewPanel({
       setSelected(null);
       setReason("");
       setConfirm(false);
+      if (result.kind === "updated") onApplied?.(item.id);
       setMessage(
         result.kind === "updated"
           ? "Porosia nr. " +

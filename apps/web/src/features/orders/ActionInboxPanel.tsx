@@ -131,6 +131,18 @@ export function ActionInboxPanel() {
                 ) && (
                   <>
                     <OrderReviewPanel
+                      onApplied={(id) =>
+                        setPage((current) =>
+                          current
+                            ? {
+                                ...current,
+                                items: current.items.filter(
+                                  (row) => row.order_id !== id,
+                                ),
+                              }
+                            : null,
+                        )
+                      }
                       permissions={page.permissions}
                       orderId={selected.order_id}
                     />
