@@ -23,17 +23,33 @@ export function createOrderEditClient(transport: typeof fetch = fetch) {
   return {
     async context(raw: unknown, signal: AbortSignal) {
       const query = OrderEditQuerySchema.parse(raw);
-      const view = OrderEditViewSchema.parse(await post("edit-context", query, signal));
-      if (view.order_id !== query.order_id ||
-          view.version_id !== (query.version_id ?? view.current_version_id)) {
+      const view = OrderEditViewSchema.parse(
+        await post("edit-context", query, signal),
+      );
+      if (
+        view.order_id !== query.order_id ||
+        view.version_id !== (query.version_id ?? view.current_version_id)
+      ) {
         throw new Error("ORDER_EDIT_SCOPE_CHANGED");
       }
       return view;
     },
     async decide(raw: unknown, signal: AbortSignal) {
-      return OrderEditResultSchema.parse(
-        await post("edit", OrderEditSchema.parse(raw), signal),
+      const command = OrderEditSchema.parse(raw);
+      const reply = OrderEditResultSchema.parse(
+        await post("edit", command, signal),
       );
+      if (
+        reply.kind === "updated" &&
+        (reply.order_id !== command.order_id ||
+          reply.revision !== command.expected_revision + 1 ||
+          (command.action === "save"
+            ? reply.version_id === command.expected_version_id
+            : reply.version_id !== command.expected_version_id ||
+              reply.status !== "pending"))
+      )
+        throw new Error("ORDER_EDIT_REPLY_CONTRADICTORY");
+      return reply;
     },
   };
 }

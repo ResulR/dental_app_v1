@@ -1891,6 +1891,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne :** 10 tests ciblés avec doubles SQL/HTTP ; builds, types web, lint, contrats et architecture réussis.
 - **Application PostgreSQL :** aucune ; activation désactivée par défaut.
 - **Réception finale :** différée (PostgreSQL réel, navigateur, pipeline fichiers et livraison des notifications).
+- **Complément 05/12 :** la confirmation cliente de l’édition directe recoupe désormais commande, révision suivante et nouvelle version officielle ; le renvoi de correction exige la même version et le statut En attente. Un reçu contradictoire reste incertain et impose la relecture du suivi, sans répétition automatique. Le contexte historique est aussi accessible en lecture seule aux utilisateurs laboratoire disposant des droits de détail ; la mutation reste réservée au droit d’édition. Tests ciblés avec transport et doubles SQL ; réceptions PostgreSQL et navigateur toujours ouvertes.
 
 ### 10.11 — Implémenter verrouillage des instructions dès fabrication
 - **Statut :** ◐ Décisions serveur intégrées — interface et réceptions différées

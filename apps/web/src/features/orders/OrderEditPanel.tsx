@@ -170,7 +170,11 @@ export function OrderEditPanel({
       const r = await (action === "propose_modification"
         ? modifications.propose(parsed.data, signal)
         : api.decide(parsed.data, signal));
-      if (r.kind === "updated" && r.order_id !== orderId)
+      if (
+        r.kind === "updated" &&
+        (r.order_id !== orderId ||
+          (action === "save" && r.status !== view.status))
+      )
         throw new Error("ORDER_RESULT_MISMATCH");
       if (signal.aborted) return;
       if (r.kind === "confirmation_required") {
@@ -196,7 +200,7 @@ export function OrderEditPanel({
       );
     });
   }
-  if (!clinic && !permissions.includes("orders.edit_instructions")) return null;
+  if (!clinic && !permissions.includes("orders.read_details")) return null;
   const current = view?.version_id === view?.current_version_id,
     editable =
       !!view &&
@@ -204,7 +208,8 @@ export function OrderEditPanel({
       view.file_count === 0 &&
       (clinic
         ? ["pending", "correction_requested", "accepted"].includes(view.status)
-        : view.status === "accepted");
+        : view.status === "accepted" &&
+          permissions.includes("orders.edit_instructions"));
   return (
     <div>
       <Button disabled={busy} onClick={() => void load()}>

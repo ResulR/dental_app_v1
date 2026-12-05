@@ -13,6 +13,7 @@ import type {
 } from "../../shared/database.js";
 import { readCatalogForUse } from "../catalog/index.js";
 import { editAuthority } from "./edit-auth.js";
+import { trackingAuthority } from "./tracking-auth.js";
 import { readEditVersion, editableInput } from "./edit-version.js";
 type Actor = { accountId: string; sessionId: string };
 export function createOrderEditRepository(
@@ -25,8 +26,8 @@ export function createOrderEditRepository(
       if (!parsed.success) return { kind: "invalid" as const };
       const input = parsed.data;
       return db.transaction(async (tx) => {
-        const auth = await editAuthority(tx, actor);
-        if (!auth) return { kind: "denied" as const };
+        const auth = await trackingAuthority(tx, actor);
+        if (!auth || !auth.details) return { kind: "denied" as const };
         const r = await tx.query(
           "SELECT id,number::text,status,kind,origin,current_version_id,revision::text FROM public.orders WHERE id=$1 AND ($2::uuid IS NULL OR clinic_id=$2) FOR SHARE",
           [input.order_id, auth.clinicId],
