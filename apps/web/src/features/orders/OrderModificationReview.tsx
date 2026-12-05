@@ -35,10 +35,14 @@ export function OrderModificationReview({
   orderId,
   clinic,
   onFinished,
+  onApplied,
+  initialRequestId,
 }: {
   orderId: string;
   clinic: boolean;
   onFinished: (text: string) => void;
+  onApplied?: (requestId: string) => void;
+  initialRequestId?: string;
 }) {
   const [context, setContext] = useState<OrderModificationContext | null>(null),
     [history, setHistory] = useState<OrderModificationHistory | null>(null),
@@ -80,7 +84,11 @@ export function OrderModificationReview({
   }
   async function load(requestId?: string) {
     await run(async (signal) => {
-      const next = await api.context(orderId, signal, requestId);
+      const next = await api.context(
+        orderId,
+        signal,
+        requestId ?? initialRequestId,
+      );
       if (!signal.aborted) {
         setContext(next);
         setReason("");
@@ -126,6 +134,23 @@ export function OrderModificationReview({
       }
       setContext(null);
       setHistory(null);
+      if (r.kind === "updated" && onApplied) {
+        onApplied(context.request_id);
+        setMessage(
+          action === "accept_modification"
+            ? "Ndryshimi u pranua. Rilexoni historikun dhe porosinë."
+            : "Ndryshimi u refuzua. Rilexoni historikun dhe porosinë.",
+        );
+        return;
+      }
+      if (onApplied) {
+        setMessage(
+          r.kind === "blocked"
+            ? "Veprimi u bllokua. Ringarkoni kërkesën."
+            : "Versioni ose kërkesa ndryshoi. Ringarkoni kërkesën.",
+        );
+        return;
+      }
       onFinished(
         r.kind === "updated"
           ? (action === "accept_modification"

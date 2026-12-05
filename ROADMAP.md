@@ -1970,6 +1970,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Application PostgreSQL :** aucune, aucune nouvelle migration.
 - **Réception finale :** SQL réel/ACL/concurrence de lecture et navigateur différés.
 - **Complément 24/11 :** la file conserve les pages déjà parcourues sans doublon ; nouvelle lecture repart de zéro et toute variation des permissions abandonne les lignes précédentes. Un curseur répété arrête la pagination. Les doublons internes d’une page entrante sont également écartés sans remplacer la première occurrence affichée. Une décision de commande confirmée retire sa ligne de la file en conservant le panneau de relecture du reçu ; une décision de clinique confirmée retire désormais la demande de la file parente ; refus et réponses incertaines conservent le message local. Réception navigateur différée.
+- **Complément 05/12 :** après décision confirmée de modification ou d’annulation, seule la demande identifiée par son type et son ID est retirée de la file ; le panneau de détail et l’accès à l’historique restent ouverts. L’ouverture d’une demande issue de la file vérifie son ID actuel avant décision ; un refus ou une réponse incertaine conserve le panneau et exige une nouvelle lecture explicite. Tests ciblés avec doubles et typage web ; réception PostgreSQL et navigateur toujours différée.
 
 ### 10.15 — Tester concurrence métier extrême
 - **Statut :** ◐ Scénarios hors ligne en cours ; réception concurrente PostgreSQL différée

@@ -12,6 +12,8 @@ export function OrderRequestActions({
   clinic,
   permissions,
   onFinished,
+  onApplied,
+  initialRequestId,
 }: {
   orderId: string;
   clinic: boolean;
@@ -19,13 +21,16 @@ export function OrderRequestActions({
     typeof EffectivePermissionsSchema.parse
   >["permissions"];
   onFinished: (message: string) => void;
+  onApplied?: (requestId: string) => void;
+  initialRequestId?: string;
 }) {
   const [context, setContext] = useState<ReturnType<
       typeof OrderRequestContextSchema.parse
     > | null>(null),
     [confirmed, setConfirmed] = useState(false),
     [reason, setReason] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -45,9 +50,10 @@ export function OrderRequestActions({
     } catch {
       if (pending.current === c) {
         setContext(null);
-        onFinished(
-          "Rezultati i kërkesës nuk u verifikua. Ringarkoni porosinë; nuk ka përsëritje automatike.",
-        );
+        const warning =
+          "Rezultati i kërkesës nuk u verifikua. Ringarkoni porosinë; nuk ka përsëritje automatike.";
+        if (onApplied) setMessage(warning);
+        else onFinished(warning);
       }
     } finally {
       clearTimeout(timer);
@@ -60,6 +66,12 @@ export function OrderRequestActions({
   async function load() {
     await run(async (signal) => {
       const c = await api.context(orderId, signal);
+      if (
+        initialRequestId &&
+        (c.pending?.id !== initialRequestId ||
+          c.pending.kind !== "cancellation")
+      )
+        throw new Error("ORDER_REQUEST_INBOX_CHANGED");
       if (c.order.order_id !== orderId)
         throw new Error("ORDER_CONTEXT_MISMATCH");
       if (!signal.aborted) {
@@ -99,6 +111,25 @@ export function OrderRequestActions({
         accepted: "Kërkesa u pranua dhe porosia u anulua.",
         rejected: "Kërkesa u refuzua; porosia mbetet e pranuar.",
       };
+      if (
+        r.kind === "updated" &&
+        (action === "accept_cancellation" ||
+          action === "reject_cancellation") &&
+        context.pending &&
+        onApplied
+      ) {
+        onApplied(context.pending.id);
+        setMessage(labels[r.state] + " Rilexoni porosinë.");
+        return;
+      }
+      if (onApplied && r.kind !== "updated") {
+        setMessage(
+          r.kind === "pending_request"
+            ? "Ka tashmë një kërkesë në pritje. Ringarkoni porosinë."
+            : "Versioni, statusi ose kërkesa ndryshoi. Ringarkoni porosinë.",
+        );
+        return;
+      }
       onFinished(
         r.kind === "updated"
           ? labels[r.state] + " Ringarkoni listën."
@@ -114,6 +145,7 @@ export function OrderRequestActions({
       <Button disabled={busy} onClick={() => void load()}>
         Kërkesat e porosisë
       </Button>
+      {message && <p role="status">{message}</p>}
       {context && (
         <fieldset disabled={busy}>
           <legend>Nr. {context.order.number} · Kërkesat</legend>

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ActionInboxPage } from "@dental-lab/contracts";
 import { createActionInboxClient } from "./action-inbox-api.js";
-import { appendActionInboxPage } from "./action-inbox-page.js";
+import {
+  appendActionInboxPage,
+  removeConfirmedAction,
+} from "./action-inbox-page.js";
 import { OrderReviewPanel } from "./OrderReviewPanel.js";
 import { OrderLifecycleActions } from "./OrderLifecycleActions.js";
 import { OrderModificationReview } from "./OrderModificationReview.js";
@@ -156,6 +159,14 @@ export function ActionInboxPanel() {
                 )}
                 {selected.kind === "modification" && (
                   <OrderModificationReview
+                    onApplied={(id) =>
+                      setPage((current) =>
+                        current
+                          ? removeConfirmedAction(current, "modification", id)
+                          : null,
+                      )
+                    }
+                    initialRequestId={selected.id}
                     orderId={selected.order_id}
                     clinic={false}
                     onFinished={finished}
@@ -163,6 +174,14 @@ export function ActionInboxPanel() {
                 )}
                 {selected.kind === "cancellation" && (
                   <OrderRequestActions
+                    onApplied={(id) =>
+                      setPage((current) =>
+                        current
+                          ? removeConfirmedAction(current, "cancellation", id)
+                          : null,
+                      )
+                    }
+                    initialRequestId={selected.id}
                     orderId={selected.order_id}
                     clinic={false}
                     permissions={page.permissions}

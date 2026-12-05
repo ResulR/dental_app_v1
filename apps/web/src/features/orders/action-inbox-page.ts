@@ -24,3 +24,16 @@ export function appendActionInboxPage(
         : next.next_after,
   };
 }
+
+// Only a verified decision for the exact queued request removes its row.
+// Other actions on the same order, including a newer request, remain visible.
+export function removeConfirmedAction(
+  page: ActionInboxPage,
+  kind: ActionInboxPage["items"][number]["kind"],
+  id: string,
+): ActionInboxPage {
+  return {
+    ...page,
+    items: page.items.filter((item) => !(item.kind === kind && item.id === id)),
+  };
+}
