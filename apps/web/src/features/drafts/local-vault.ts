@@ -20,6 +20,7 @@ export type VaultRecordId =
   | "clinic-order-submission"
   | "clinic-retouch-submission"
   | "laboratory-clinic-order"
+  | "laboratory-linked-work"
   | "laboratory-delivery-batch"
   | "messaging-send-intent"
   | "email-retry-intent";
@@ -75,6 +76,7 @@ export async function purgeSuspendedAccount(accountId: string): Promise<void> {
     drafts.delete([accountId, "clinic-order-submission"]);
     drafts.delete([accountId, "clinic-retouch-submission"]);
     drafts.delete([accountId, "laboratory-clinic-order"]);
+    drafts.delete([accountId, "laboratory-linked-work"]);
     drafts.delete([accountId, "laboratory-delivery-batch"]);
     drafts.delete([accountId, "messaging-send-intent"]);
     tx.objectStore("vaults").delete(accountId);

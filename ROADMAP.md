@@ -1932,6 +1932,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Application PostgreSQL :** aucune ; pas de nouvelle migration dans ce lot.
 - **Réception finale :** différée (transactions/verrous/privilèges réels, navigateur, pipeline fichiers et notifications).
 - **Contrôle 05/12 :** la reprise idempotente est possible avec la même clé tant que le formulaire lié reste ouvert. Contrairement à la création autonome 9.9, l’intention du remplacement n’est pas persistée dans le coffre chiffré après fermeture ; le texte albanais ne prétend plus le contraire et oriente vers la vérification des liens/historique avant une nouvelle création. Reprise après fermeture à développer avant réception du parcours. Les tests de rendu et de transaction avec doubles ne constituent pas une recette navigateur ou PostgreSQL.
+- **Préparation 05/12 :** contrat de conservation chiffrée réutilisant le coffre local : intention de remplacement et clé exactes, compte/source liés, stockage distinct, transition vers reçu confirmé et suppression seulement de la trace réglée ; révocation locale inclut cette trace. Deux tests ciblés de portée et contradictions, typage web. Ce composant n’est pas encore raccordé au formulaire : la reprise après fermeture, la lecture autoritative du reçu par clé et la revalidation avant rejeu restent à développer. Aucune réception navigateur/PostgreSQL.
 
 ### 10.13 — Implémenter commande liée supplémentaire
 - **Statut :** ◐ En cours
