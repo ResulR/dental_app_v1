@@ -109,7 +109,11 @@ export function OrderModificationReview({
     });
   }
   async function decide(action: "accept_modification" | "reject_modification") {
-    if (!context) return;
+    if (
+      !context ||
+      (initialRequestId && context.request_id !== initialRequestId)
+    )
+      return;
     await run(async (signal) => {
       const r = await api.decide(
         {
@@ -232,35 +236,37 @@ export function OrderModificationReview({
               ))}
             </tbody>
           </table>
-          {!clinic && context.state === "pending" && (
-            <>
-              <label>
-                Arsyeja e refuzimit
-                <textarea
-                  maxLength={2000}
-                  value={reason}
-                  onChange={(e) => setReason(e.target.value)}
-                />
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={ack}
-                  onChange={(e) => setAck(e.target.checked)}
-                />
-                I shqyrtova paralajmërimet e disponueshmërisë.
-              </label>
-              <Button onClick={() => void decide("accept_modification")}>
-                Prano ndryshimin
-              </Button>
-              <Button
-                disabled={!reason.trim()}
-                onClick={() => void decide("reject_modification")}
-              >
-                Refuzo ndryshimin
-              </Button>
-            </>
-          )}
+          {!clinic &&
+            context.state === "pending" &&
+            (!initialRequestId || context.request_id === initialRequestId) && (
+              <>
+                <label>
+                  Arsyeja e refuzimit
+                  <textarea
+                    maxLength={2000}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={ack}
+                    onChange={(e) => setAck(e.target.checked)}
+                  />
+                  I shqyrtova paralajmërimet e disponueshmërisë.
+                </label>
+                <Button onClick={() => void decide("accept_modification")}>
+                  Prano ndryshimin
+                </Button>
+                <Button
+                  disabled={!reason.trim()}
+                  onClick={() => void decide("reject_modification")}
+                >
+                  Refuzo ndryshimin
+                </Button>
+              </>
+            )}
         </fieldset>
       )}
       {message && <p role="status">{message}</p>}
