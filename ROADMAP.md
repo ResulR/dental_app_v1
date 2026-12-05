@@ -1969,7 +1969,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne :** 7 tests ciblés réussis (doubles/HTTP et régression revue), builds contrats/API/web, types web, lint, frontières, contrats et workspace réussis.
 - **Application PostgreSQL :** aucune, aucune nouvelle migration.
 - **Réception finale :** SQL réel/ACL/concurrence de lecture et navigateur différés.
-- **Complément 24/11 :** la file conserve les pages déjà parcourues sans doublon ; nouvelle lecture repart de zéro et toute variation des permissions abandonne les lignes précédentes. Un curseur répété arrête la pagination. Réception navigateur différée.
+- **Complément 24/11 :** la file conserve les pages déjà parcourues sans doublon ; nouvelle lecture repart de zéro et toute variation des permissions abandonne les lignes précédentes. Un curseur répété arrête la pagination. Les doublons internes d’une page entrante sont également écartés sans remplacer la première occurrence affichée. Réception navigateur différée.
 
 ### 10.15 — Tester concurrence métier extrême
 - **Statut :** ◐ Scénarios hors ligne en cours ; réception concurrente PostgreSQL différée
@@ -2914,7 +2914,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
 ### 16.5 — Implémenter Prêts à livrer
-- **Statut :** ◐ Partiel — raccourci laboratoire réservé à `delivery.mark_delivered`, liste serveur filtrée `Terminée`, pagination conservant les pages déjà chargées sous le filtre `Terminée` ; la sélection explicite du lot et son coffre restent montés entre pages, puis sont réinitialisés lors d’une nouvelle recherche et action individuelle existante avec mode/confirmation ; son panneau vérifie maintenant le reçu individuel (commande, version, révision suivante et statut attendu), puis propose un retour direct au suivi après livraison confirmée ; il refuse un contexte étranger avant décision ; le même reçu durable du lot accepte maintenant une seule commande sous drapeau fermé, avec intention chiffrée, relecture/rejeu manuels et retour au suivi ; l’ancienne action individuelle est masquée lorsque ce parcours est activé. Recette PostgreSQL et UX navigateur restent à réaliser.
+- **Statut :** ◐ Partiel — raccourci laboratoire réservé à `delivery.mark_delivered`, liste serveur filtrée `Terminée`, pagination conservant les pages déjà chargées sous le filtre `Terminée` ; la sélection explicite du lot et son coffre restent montés entre pages, puis sont réinitialisés lors d’une nouvelle recherche et action individuelle existante avec mode/confirmation ; son panneau vérifie maintenant le reçu individuel (commande, version, révision suivante et statut attendu), puis propose un retour direct au suivi après livraison confirmée ; il refuse un contexte étranger avant décision ; le même reçu durable du lot accepte maintenant une seule commande sous drapeau fermé, avec intention chiffrée, relecture/rejeu manuels et retour au suivi ; l’ancienne action individuelle est masquée lorsque ce parcours est activé. Recette PostgreSQL et UX navigateur restent à réaliser. Le 05/12, Chromium isolé non lancé : marge 52 tâches sur le cgroup (48/100), inférieure au prérequis de 64 du scénario navigateur ; aucune réception revendiquée.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Planning, livraisons, archives et recherche

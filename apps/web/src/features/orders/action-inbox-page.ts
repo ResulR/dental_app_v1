@@ -9,12 +9,15 @@ export function appendActionInboxPage(
   if (JSON.stringify(previous.permissions) !== JSON.stringify(next.permissions))
     return next;
   const seen = new Set(previous.items.map((item) => `${item.kind}:${item.id}`));
+  const additional = next.items.filter((item) => {
+    const key = `${item.kind}:${item.id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return {
     ...next,
-    items: [
-      ...previous.items,
-      ...next.items.filter((item) => !seen.has(`${item.kind}:${item.id}`)),
-    ],
+    items: [...previous.items, ...additional],
     next_after:
       JSON.stringify(previous.next_after) === JSON.stringify(next.next_after)
         ? null
