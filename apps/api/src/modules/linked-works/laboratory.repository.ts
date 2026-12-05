@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   LaboratoryLinkedWorkSchema,
   LaboratoryLinkedWorkResultSchema,
+  LaboratoryLinkedReceiptResultSchema,
   LaboratoryClinicOrderSchema,
   LaboratoryClinicListSchema,
 } from "@dental-lab/contracts";
@@ -46,6 +47,7 @@ export function createLaboratoryLinkedWorkRepository(
   async function submitCommand(
     actor: Actor,
     command: LaboratoryLinkedWork | LaboratoryClinicOrder,
+    lookupOnly = false,
   ) {
     const sourceCommand = "source_order_id" in command ? command : null;
     const intent = sourceCommand
@@ -96,7 +98,7 @@ export function createLaboratoryLinkedWorkRepository(
       if (scoped.rows.length !== 1) return { kind: "denied" as const };
       const clinicId = scoped.rows[0]!.clinic_id;
       const previous = await tx.query(
-        "SELECT r.payload_fingerprint,o.id AS order_id,o.number::text,o.received_at FROM public.submission_receipts r JOIN public.orders o ON o.id=r.order_id AND o.clinic_id=r.clinic_id WHERE r.account_id=$1 AND r.intent=$2 AND r.idempotency_key=$3",
+        "SELECT r.id AS receipt_id,r.payload_fingerprint,o.id AS order_id,o.number::text,o.received_at FROM public.submission_receipts r JOIN public.orders o ON o.id=r.order_id AND o.clinic_id=r.clinic_id WHERE r.account_id=$1 AND r.intent=$2 AND r.idempotency_key=$3",
         [actor.accountId, intent, idempotency_key],
       );
       const receipt = (row: Record<string, unknown>, replayed: boolean) =>
@@ -124,8 +126,28 @@ export function createLaboratoryLinkedWorkRepository(
               persisted: false,
             }),
           };
+        if (lookupOnly && sourceCommand) {
+          const link = await tx.query(
+            "SELECT id FROM public.work_links WHERE idempotency_receipt_id=$1 AND source_order_id=$2 AND child_order_id=$3 AND clinic_id=$4 AND kind=$5",
+            [
+              row.receipt_id,
+              sourceCommand.source_order_id,
+              row.order_id,
+              clinicId,
+              sourceCommand.kind,
+            ],
+          );
+          if (link.rows.length !== 1) return { kind: "denied" as const };
+        }
         return { kind: "result" as const, result: receipt(row, true) };
       }
+      if (lookupOnly)
+        return {
+          kind: "result" as const,
+          result: LaboratoryLinkedReceiptResultSchema.parse({
+            kind: "missing",
+          }),
+        };
       const { missing, references } = await readCatalogForUse(tx, input);
       // Match catalogue -> order lock ordering used by edit/acceptance.
       const sources = sourceCommand
@@ -384,6 +406,11 @@ export function createLaboratoryLinkedWorkRepository(
     });
   }
   return {
+    async lookup(actor: Actor, raw: unknown) {
+      const parsed = LaboratoryLinkedWorkSchema.safeParse(raw);
+      if (!parsed.success) return { kind: "invalid" as const };
+      return submitCommand(actor, parsed.data, true);
+    },
     async submit(actor: Actor, raw: unknown) {
       const parsed = LaboratoryLinkedWorkSchema.safeParse(raw);
       if (!parsed.success) return { kind: "invalid" as const };

@@ -56,3 +56,10 @@ export const LaboratoryClinicListSchema = z.strictObject({
     .max(50),
   next_after: z.uuid().nullable(),
 });
+
+// A read-only receipt lookup uses the exact command, including its key.
+export const LaboratoryLinkedReceiptResultSchema = z.union([
+  OrderSubmissionBaseResultSchema.options[0],
+  z.strictObject({ kind: z.literal("missing") }),
+  z.strictObject({ kind: z.literal("conflict"), persisted: z.literal(false) }),
+]);

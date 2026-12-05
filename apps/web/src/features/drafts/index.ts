@@ -19,3 +19,10 @@ export {
   clearLaboratoryOrderIntent,
 } from "./laboratory-order-intent.js";
 export type { LaboratoryOrderVault } from "./laboratory-order-intent.js";
+
+export {
+  readLinkedWorkIntent,
+  storeLinkedWorkIntent,
+  settleLinkedWorkIntent,
+  clearLinkedWorkIntent,
+} from "./linked-work-intent.js";

@@ -4,7 +4,7 @@ import { ReadyDeliveryBatch } from "./ReadyDeliveryBatch.js";
 import { DeliveryPriorityPanel } from "./DeliveryPriorityPanel.js";
 import { DeliveryPlanPanel } from "./DeliveryPlanPanel.js";
 import { OrderFilesPanel } from "./OrderFilesPanel.js";
-import { LaboratoryLinkedWorkForm } from "./LaboratoryLinkedWorkForm.js";
+import { LinkedWorkRecoveryPanel } from "./LinkedWorkRecoveryPanel.js";
 import { LinkedWorkPanel } from "./LinkedWorkPanel.js";
 import { OrderRetouchForm } from "./OrderRetouchForm.js";
 import { ClinicOrderForm } from "./ClinicOrderForm.js";
@@ -553,25 +553,31 @@ export function OrderTrackingPanel({
           Faqja tjetër
         </Button>
       )}
+      {!clinic &&
+        permissions.includes("orders.create_for_clinic") &&
+        permissions.includes("linked_works.manage") && (
+          <LinkedWorkRecoveryPanel
+            key={accountId}
+            accountId={accountId}
+            source={
+              detail &&
+              ["manufacturing", "completed", "delivered"].includes(
+                detail.order.status,
+              )
+                ? detail.order
+                : undefined
+            }
+            canCancel={permissions.includes("orders.cancel")}
+            {...(onInspectOrder ? { onInspectOrder } : {})}
+            onFinished={(text) => {
+              setPage(null);
+              setDetail(null);
+              setMessage(text);
+            }}
+          />
+        )}
       {detail && (
         <article ref={detailElement}>
-          {!clinic &&
-            permissions.includes("orders.create_for_clinic") &&
-            permissions.includes("linked_works.manage") &&
-            ["manufacturing", "completed", "delivered"].includes(
-              detail.order.status,
-            ) && (
-              <LaboratoryLinkedWorkForm
-                key={detail.order.id + ":" + detail.order.revision}
-                source={detail.order}
-                canCancel={permissions.includes("orders.cancel")}
-                onFinished={(text) => {
-                  setPage(null);
-                  setDetail(null);
-                  setMessage(text);
-                }}
-              />
-            )}
           <h4>
             Porosia nr. {detail.order.number} ·{" "}
             {orderStatusLabels[detail.order.status]}

@@ -21,37 +21,43 @@ export function registerLaboratoryLinkedWorkRoutes(
   if (!mutationOriginAllowed(services.origin, services.origin))
     throw new Error("INVALID_SUBMISSION_ORIGIN");
   if (services.linked !== false)
-    app.post("/api/v1/orders/laboratory-linked", async (req, res) => {
-      if (!mutationOriginAllowed(req.headers.origin, services.origin)) {
-        sendProblem(res, "FORBIDDEN", 403);
-        return;
-      }
-      const input = LaboratoryLinkedWorkSchema.safeParse(req.body);
-      if (
-        !req.is("application/json") ||
-        Object.keys(req.query).length ||
-        !input.success
-      ) {
-        sendProblem(res, "VALIDATION_FAILED", 400);
-        return;
-      }
-      const token = readSessionCookie(req.headers.cookie),
-        actor = token ? await services.sessions.authenticate(token) : null;
-      if (!actor) {
-        sendProblem(res, "AUTHENTICATION_REQUIRED", 401);
-        return;
-      }
-      const checked = await services.service.submit(actor, input.data);
-      if (checked.kind !== "result") {
-        sendProblem(
-          res,
-          checked.kind === "denied" ? "FORBIDDEN" : "VALIDATION_FAILED",
-          checked.kind === "denied" ? 403 : 400,
-        );
-        return;
-      }
-      res.json(checked.result);
-    });
+    for (const action of ["submit", "lookup"] as const)
+      app.post(
+        action === "submit"
+          ? "/api/v1/orders/laboratory-linked"
+          : "/api/v1/orders/laboratory-linked-receipt",
+        async (req, res) => {
+          if (!mutationOriginAllowed(req.headers.origin, services.origin)) {
+            sendProblem(res, "FORBIDDEN", 403);
+            return;
+          }
+          const input = LaboratoryLinkedWorkSchema.safeParse(req.body);
+          if (
+            !req.is("application/json") ||
+            Object.keys(req.query).length ||
+            !input.success
+          ) {
+            sendProblem(res, "VALIDATION_FAILED", 400);
+            return;
+          }
+          const token = readSessionCookie(req.headers.cookie),
+            actor = token ? await services.sessions.authenticate(token) : null;
+          if (!actor) {
+            sendProblem(res, "AUTHENTICATION_REQUIRED", 401);
+            return;
+          }
+          const checked = await services.service[action](actor, input.data);
+          if (checked.kind !== "result") {
+            sendProblem(
+              res,
+              checked.kind === "denied" ? "FORBIDDEN" : "VALIDATION_FAILED",
+              checked.kind === "denied" ? 403 : 400,
+            );
+            return;
+          }
+          res.json(checked.result);
+        },
+      );
   if (services.standalone) {
     app.get("/api/v1/orders/laboratory-clinics", async (req, res) => {
       const parsed = LaboratoryClinicListQuerySchema.safeParse(req.query);

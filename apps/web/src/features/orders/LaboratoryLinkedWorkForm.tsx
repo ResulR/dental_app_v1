@@ -20,6 +20,8 @@ import { createLaboratoryClinicClient } from "./laboratory-clinic-api.js";
 import {
   prepareLaboratoryOrderAttempt,
   settleLaboratoryOrderIntent,
+  storeLinkedWorkIntent,
+  settleLinkedWorkIntent,
 } from "../drafts/index.js";
 import type { LaboratoryOrderVault } from "../drafts/index.js";
 import { Button } from "../../shared/Button.js";
@@ -43,6 +45,8 @@ export function LaboratoryLinkedWorkForm({
   vault,
   recovered,
   onSettled,
+  onLinkedFinished,
+  onSendingEnd,
   canCancel = false,
   onFinished,
 }: {
@@ -53,6 +57,8 @@ export function LaboratoryLinkedWorkForm({
   vault?: LaboratoryOrderVault;
   recovered?: LaboratoryClinicOrder | null;
   onSettled?: (reply: LaboratoryClinicOrderResult) => void;
+  onLinkedFinished?: (reply: LaboratoryLinkedWorkResult) => void;
+  onSendingEnd?: () => void;
   canCancel?: boolean;
   onFinished: (text: string) => void;
 }) {
@@ -115,9 +121,7 @@ export function LaboratoryLinkedWorkForm({
         setUncertain(intent.current !== null);
         setMessage(
           intent.current
-            ? source
-              ? "Rezultati është i pasigurt. Mbajeni këtë ekran të hapur dhe rimerrni rezultatin me të njëjtën kërkesë; pas mbylljes kontrolloni historikun e punëve të lidhura."
-              : "Rezultati është i pasigurt. Rimerrni rezultatin me të njëjtën kërkesë të ruajtur."
+            ? "Rezultati është i pasigurt. Hapni kasafortën dhe kërkoni faturën para çdo riprovimi manual."
             : "Të dhënat nuk u verifikuan. Kontrolloni lidhjen dhe lejet.",
         );
       }
@@ -126,6 +130,8 @@ export function LaboratoryLinkedWorkForm({
       if (pending.current === c) {
         pending.current = null;
         setBusy(false);
+        onSendingChange?.(false);
+        onSendingEnd?.();
       }
     }
   }
@@ -173,7 +179,8 @@ export function LaboratoryLinkedWorkForm({
       result?.kind === "submitted" ||
       result?.kind === "conflict" ||
       result?.kind === "source_unavailable" ||
-      (!!recovered && !replay)
+      (!!recovered && !replay) ||
+      (source && replay)
     )
       return;
     if (!intent.current && recovered) intent.current = recovered;
@@ -224,6 +231,11 @@ export function LaboratoryLinkedWorkForm({
     const command = intent.current;
     onSendingChange?.(true);
     await run(async (signal) => {
+      if (source && "source_order_id" in command) {
+        if (!vault || !accountId || command.source_order_id !== source.id)
+          throw new Error("LINKED_INTENT_SCOPE");
+        if (!replay) await storeLinkedWorkIntent(vault, accountId, command);
+      }
       if (!source) {
         if (
           !vault ||
@@ -245,8 +257,18 @@ export function LaboratoryLinkedWorkForm({
         if (signal.aborted) return;
         onSettled?.(response);
       }
+      if (
+        source &&
+        vault &&
+        accountId &&
+        "source_order_id" in command &&
+        response.kind === "submitted"
+      ) {
+        await settleLinkedWorkIntent(vault, accountId, command, response);
+        if (signal.aborted) return;
+      }
       intent.current = null;
-      onSendingChange?.(false);
+      if (source) onLinkedFinished?.(response);
       setUncertain(false);
       setResult(response);
       if (response.kind === "submitted") {
@@ -300,7 +322,7 @@ export function LaboratoryLinkedWorkForm({
         {source?.clinic_name ?? clinic?.name}. Të dhënat dhe skedarët e vjetër
         nuk kopjohen.{" "}
         {source
-          ? "Kërkesa mund të riprovohet me të njëjtin çelës vetëm sa ky ekran mbetet i hapur. Pas mbylljes kontrolloni lidhjet dhe historikun para një kërkese të re."
+          ? "Kërkesa dhe çelësi ruhen të koduar para dërgimit. Pas ndërprerjes, hapni kasafortën dhe kërkoni faturën shprehimisht."
           : "Kërkesa ruhet e koduar për ta rimarrë pas një ndërprerjeje."}
       </p>
       <form
@@ -530,7 +552,7 @@ export function LaboratoryLinkedWorkForm({
           <Button type="submit">Konfirmo krijimin e punës së pranuar</Button>
         </fieldset>
       </form>
-      {uncertain && (
+      {uncertain && !source && (
         <Button disabled={busy} onClick={() => void submit(true)}>
           Rimerr rezultatin e së njëjtës kërkesë
         </Button>

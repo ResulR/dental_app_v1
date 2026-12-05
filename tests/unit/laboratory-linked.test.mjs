@@ -94,10 +94,19 @@ function fixture(patch = {}) {
           return {
             rows: patch.missing ? [] : [{ id: values[0], clinic_id: id }],
           };
-        if (sql.startsWith("SELECT r.payload_fingerprint"))
+        if (sql.startsWith("SELECT r.id AS receipt_id"))
           return {
-            rows: draft.receipts[values[2]] ? [draft.receipts[values[2]]] : [],
+            rows:
+              draft.receipts[values[2]]?.account_id === values[0]
+                ? [draft.receipts[values[2]]]
+                : [],
           };
+        if (
+          sql.startsWith(
+            "SELECT id FROM public.work_links WHERE idempotency_receipt_id",
+          )
+        )
+          return { rows: patch.linkMissing ? [] : [{ id }] };
         if (sql.startsWith("SELECT id FROM public.catalog_references"))
           return { rows: values[0].map((id) => ({ id })) };
         if (sql.startsWith("SELECT id,kind,label"))
@@ -153,6 +162,8 @@ function fixture(patch = {}) {
           if (sql.startsWith("INSERT INTO public.submission_receipts"))
             draft.receipts[values[3]] = {
               ...order,
+              receipt_id: values[0],
+              account_id: values[1],
               payload_fingerprint: values[4],
             };
           if (sql.startsWith("UPDATE public.orders")) {
@@ -353,6 +364,49 @@ test("replay reconciles after source cancellation; different payload conflicts; 
   ]);
 });
 
+test("read-only linked receipt lookup revalidates scope and never reserves another work", async () => {
+  const db = fixture(),
+    svc = createLaboratoryLinkedWorkService(db);
+  expect((await svc.lookup(actor, command)).result).toEqual({
+    kind: "missing",
+  });
+  expect(db.state.writes).toEqual([]);
+  const first = (await svc.submit(actor, command)).result;
+  const before = db.state.writes.length;
+  expect((await svc.lookup(actor, command)).result).toEqual({
+    ...first,
+    replayed: true,
+  });
+  expect(db.state.writes.length).toBe(before);
+  expect(
+    (
+      await svc.lookup(actor, {
+        ...command,
+        input: { ...command.input, description: "Different" },
+      })
+    ).result.kind,
+  ).toBe("conflict");
+  expect(
+    (await svc.lookup(actor, { ...command, idempotency_key: shade })).result
+      .kind,
+  ).toBe("missing");
+  expect(
+    (await svc.lookup({ ...actor, accountId: shade }, command)).result.kind,
+  ).toBe("missing");
+  expect(db.state.writes.length).toBe(before);
+  const unlinked = fixture({ linkMissing: true });
+  await createLaboratoryLinkedWorkService(unlinked).submit(actor, command);
+  expect(
+    (await createLaboratoryLinkedWorkService(unlinked).lookup(actor, command))
+      .kind,
+  ).toBe("denied");
+  const revoked = fixture({ denied: true });
+  expect(
+    (await createLaboratoryLinkedWorkService(revoked).lookup(actor, command))
+      .kind,
+  ).toBe("denied");
+});
+
 test("catalogue forbiddance, missing references, unavailable exceptional acceptance and files fail closed", async () => {
   for (const patch of [
     { catalogState: "forbidden" },
@@ -475,6 +529,26 @@ test("configuration stays disabled; readiness failure is fatal; client verifies 
   }));
   await expect(
     createLaboratoryLinkedWorkClient(fake).submit(command, signal),
+  ).rejects.toThrow();
+});
+
+test("lookup client validates receipt shape and does not retry failed transport", async () => {
+  const signal = new AbortController().signal;
+  const failed = vi.fn(async () => ({ status: 503 }));
+  await expect(
+    createLaboratoryLinkedWorkClient(failed).lookup(command, signal),
+  ).rejects.toThrow();
+  expect(failed).toHaveBeenCalledTimes(1);
+  expect(failed.mock.calls[0][0]).toBe(
+    "/api/v1/orders/laboratory-linked-receipt",
+  );
+  expect(JSON.parse(failed.mock.calls[0][1].body)).toEqual(command);
+  const foreign = vi.fn(async () => ({
+    status: 200,
+    json: async () => ({ kind: "submitted", order_id: shade }),
+  }));
+  await expect(
+    createLaboratoryLinkedWorkClient(foreign).lookup(command, signal),
   ).rejects.toThrow();
 });
 
