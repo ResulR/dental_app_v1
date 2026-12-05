@@ -1931,6 +1931,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne :** 8 tests ciblés réussis (doubles transactionnels et HTTP), builds contrats/API/web, types web, lint, architecture, contrats additifs et workspace réussis ; aucune équivalence avec PostgreSQL.
 - **Application PostgreSQL :** aucune ; pas de nouvelle migration dans ce lot.
 - **Réception finale :** différée (transactions/verrous/privilèges réels, navigateur, pipeline fichiers et notifications).
+- **Contrôle 05/12 :** la reprise idempotente est possible avec la même clé tant que le formulaire lié reste ouvert. Contrairement à la création autonome 9.9, l’intention du remplacement n’est pas persistée dans le coffre chiffré après fermeture ; le texte albanais ne prétend plus le contraire et oriente vers la vérification des liens/historique avant une nouvelle création. Reprise après fermeture à développer avant réception du parcours. Les tests de rendu et de transaction avec doubles ne constituent pas une recette navigateur ou PostgreSQL.
 
 ### 10.13 — Implémenter commande liée supplémentaire
 - **Statut :** ◐ En cours

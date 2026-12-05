@@ -115,7 +115,9 @@ export function LaboratoryLinkedWorkForm({
         setUncertain(intent.current !== null);
         setMessage(
           intent.current
-            ? "Rezultati është i pasigurt. Mos e mbyllni ekranin; rimerrni rezultatin me të njëjtën kërkesë."
+            ? source
+              ? "Rezultati është i pasigurt. Mbajeni këtë ekran të hapur dhe rimerrni rezultatin me të njëjtën kërkesë; pas mbylljes kontrolloni historikun e punëve të lidhura."
+              : "Rezultati është i pasigurt. Rimerrni rezultatin me të njëjtën kërkesë të ruajtur."
             : "Të dhënat nuk u verifikuan. Kontrolloni lidhjen dhe lejet.",
         );
       }
@@ -296,8 +298,10 @@ export function LaboratoryLinkedWorkForm({
       <p>
         Krijohet punë e veçantë, menjëherë e pranuar, për klinikën{" "}
         {source?.clinic_name ?? clinic?.name}. Të dhënat dhe skedarët e vjetër
-        nuk kopjohen. Kërkesa ruhet e koduar për ta rimarrë pas një
-        ndërprerjeje.
+        nuk kopjohen.{" "}
+        {source
+          ? "Kërkesa mund të riprovohet me të njëjtin çelës vetëm sa ky ekran mbetet i hapur. Pas mbylljes kontrolloni lidhjet dhe historikun para një kërkese të re."
+          : "Kërkesa ruhet e koduar për ta rimarrë pas një ndërprerjeje."}
       </p>
       <form
         onSubmit={(e) => {
