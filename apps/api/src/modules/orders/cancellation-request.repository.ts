@@ -4,6 +4,8 @@ import {
   OrderLifecycleContextQuerySchema,
   OrderRequestContextSchema,
   OrderRequestResultSchema,
+  CancellationHistoryQuerySchema,
+  CancellationHistorySchema,
 } from "@dental-lab/contracts";
 import type {
   createApplicationDatabase,
@@ -43,6 +45,47 @@ export function createCancellationRequestRepository(
             pending: pending
               ? { ...pending, revision: Number(pending.revision) }
               : null,
+          }),
+        };
+      });
+    },
+    async history(actor: Actor, raw: unknown) {
+      const parsed = CancellationHistoryQuerySchema.safeParse(raw);
+      if (!parsed.success) return { kind: "invalid" as const };
+      return db.transaction(async (tx) => {
+        const auth = await trackingAuthority(tx, actor);
+        if (!auth || !auth.details) return { kind: "denied" as const };
+        const order = await tx.query(
+          "SELECT id FROM public.orders WHERE id=$1 AND ($2::uuid IS NULL OR clinic_id=$2) FOR SHARE",
+          [parsed.data.order_id, auth.clinicId],
+        );
+        if (order.rows.length !== 1) return { kind: "denied" as const };
+        const rows = await tx.query(
+          `SELECT id,state,requested_at,decided_at,decision_reason,base_version_id,revision::text
+           FROM public.order_requests WHERE order_id=$1 AND kind='cancellation'
+           AND ($2::uuid IS NULL OR (requested_at,id)<(SELECT requested_at,id FROM public.order_requests WHERE id=$2 AND order_id=$1 AND kind='cancellation'))
+           ORDER BY requested_at DESC,id DESC LIMIT 21`,
+          [parsed.data.order_id, parsed.data.before_request_id ?? null],
+        );
+        const items = rows.rows.slice(0, 20).map((row) => ({
+          ...row,
+          revision: Number(row.revision),
+          requested_at:
+            row.requested_at instanceof Date
+              ? row.requested_at.toISOString()
+              : row.requested_at,
+          decided_at:
+            row.decided_at instanceof Date
+              ? row.decided_at.toISOString()
+              : row.decided_at,
+        }));
+        return {
+          kind: "result" as const,
+          result: CancellationHistorySchema.parse({
+            order_id: parsed.data.order_id,
+            items,
+            next_before_request_id:
+              rows.rows.length > 20 ? rows.rows[19]!.id : null,
           }),
         };
       });

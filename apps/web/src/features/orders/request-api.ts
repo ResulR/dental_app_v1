@@ -3,6 +3,8 @@ import {
   OrderRequestResultSchema,
   OrderLifecycleContextQuerySchema,
   OrderRequestContextSchema,
+  CancellationHistoryQuerySchema,
+  CancellationHistorySchema,
 } from "@dental-lab/contracts";
 export function createOrderRequestClient(transport: typeof fetch = fetch) {
   async function post(path: string, body: unknown, signal: AbortSignal) {
@@ -21,6 +23,22 @@ export function createOrderRequestClient(transport: typeof fetch = fetch) {
     return data;
   }
   return {
+    async history(
+      order_id: string,
+      signal: AbortSignal,
+      before_request_id?: string,
+    ) {
+      const history = CancellationHistorySchema.parse(
+        await post(
+          "request-history",
+          CancellationHistoryQuerySchema.parse({ order_id, before_request_id }),
+          signal,
+        ),
+      );
+      if (history.order_id !== order_id)
+        throw new Error("CANCELLATION_HISTORY_SCOPE_CHANGED");
+      return history;
+    },
     async context(order_id: string, signal: AbortSignal) {
       const context = OrderRequestContextSchema.parse(
         await post(

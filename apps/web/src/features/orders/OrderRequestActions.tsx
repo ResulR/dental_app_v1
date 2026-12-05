@@ -30,7 +30,10 @@ export function OrderRequestActions({
     [confirmed, setConfirmed] = useState(false),
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [history, setHistory] = useState<Awaited<
+      ReturnType<typeof api.history>
+    > | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -50,6 +53,7 @@ export function OrderRequestActions({
     } catch {
       if (pending.current === c) {
         setContext(null);
+        setHistory(null);
         const warning =
           "Rezultati i kërkesës nuk u verifikua. Ringarkoni porosinë; nuk ka përsëritje automatike.";
         if (onApplied) setMessage(warning);
@@ -81,6 +85,26 @@ export function OrderRequestActions({
       }
     });
   }
+  async function loadHistory(before?: string) {
+    await run(async (signal) => {
+      const result = await api.history(orderId, signal, before);
+      if (signal.aborted) return;
+      setHistory((previous) =>
+        before && previous
+          ? {
+              ...result,
+              items: [
+                ...previous.items,
+                ...result.items.filter(
+                  (item) => !previous.items.some((old) => old.id === item.id),
+                ),
+              ],
+            }
+          : result,
+      );
+      setMessage("");
+    });
+  }
   async function act(action: OrderCancellationRequest["action"]) {
     if (!context) return;
     const command = {
@@ -105,6 +129,7 @@ export function OrderRequestActions({
         throw new Error("ORDER_RESULT_MISMATCH");
       if (signal.aborted) return;
       setContext(null);
+      setHistory(null);
       const labels = {
         pending: "Kërkesa u regjistrua; porosia nuk u anulua.",
         withdrawn: "Kërkesa u tërhoq.",
@@ -139,12 +164,55 @@ export function OrderRequestActions({
       );
     });
   }
-  if (!clinic && !permissions.includes("orders.cancel")) return null;
+  if (
+    !clinic &&
+    !permissions.includes("orders.cancel") &&
+    !permissions.includes("orders.read_details")
+  )
+    return null;
   return (
     <div>
       <Button disabled={busy} onClick={() => void load()}>
         Kërkesat e porosisë
       </Button>
+      {(clinic || permissions.includes("orders.read_details")) && (
+        <Button disabled={busy} onClick={() => void loadHistory()}>
+          Historiku i kërkesave të anulimit
+        </Button>
+      )}
+      {history && (
+        <section aria-label="Historiku i anulimeve">
+          <ul>
+            {history.items.map((item) => (
+              <li key={item.id}>
+                {item.requested_at} ·{" "}
+                {
+                  {
+                    pending: "Në pritje",
+                    accepted: "Pranuar",
+                    rejected: "Refuzuar",
+                    withdrawn: "Tërhequr",
+                    closed: "Mbyllur",
+                  }[item.state]
+                }{" "}
+                · r{item.revision}
+                {item.decided_at && <> · {item.decided_at}</>}
+                {item.decision_reason && <p>Arsyeja: {item.decision_reason}</p>}
+              </li>
+            ))}
+          </ul>
+          {history.next_before_request_id && (
+            <Button
+              disabled={busy}
+              onClick={() =>
+                void loadHistory(history.next_before_request_id ?? undefined)
+              }
+            >
+              Kërkesat më të vjetra
+            </Button>
+          )}
+        </section>
+      )}
       {message && <p role="status">{message}</p>}
       {context && (
         <fieldset disabled={busy}>
@@ -183,30 +251,32 @@ export function OrderRequestActions({
                   Tërhiq kërkesën në pritje
                 </Button>
               )}
-              {!clinic && context.pending?.kind === "cancellation" && (
-                <>
-                  <label>
-                    Arsyetimi
-                    <textarea
-                      maxLength={2000}
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                    />
-                  </label>
-                  <Button
-                    disabled={!confirmed || !reason.trim()}
-                    onClick={() => void act("accept_cancellation")}
-                  >
-                    Prano anulimin
-                  </Button>
-                  <Button
-                    disabled={!reason.trim()}
-                    onClick={() => void act("reject_cancellation")}
-                  >
-                    Refuzo kërkesën
-                  </Button>
-                </>
-              )}
+              {!clinic &&
+                permissions.includes("orders.cancel") &&
+                context.pending?.kind === "cancellation" && (
+                  <>
+                    <label>
+                      Arsyetimi
+                      <textarea
+                        maxLength={2000}
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                      />
+                    </label>
+                    <Button
+                      disabled={!confirmed || !reason.trim()}
+                      onClick={() => void act("accept_cancellation")}
+                    >
+                      Prano anulimin
+                    </Button>
+                    <Button
+                      disabled={!reason.trim()}
+                      onClick={() => void act("reject_cancellation")}
+                    >
+                      Refuzo kërkesën
+                    </Button>
+                  </>
+                )}
               {!clinic && context.pending?.kind === "modification" && (
                 <p>
                   Kjo kërkesë kërkon shqyrtim të ndryshimeve; nuk trajtohet si

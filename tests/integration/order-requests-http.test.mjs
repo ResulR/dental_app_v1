@@ -12,11 +12,15 @@ test("requests HTTP enforces origin current session strict command and no-store"
       request_id: id,
       revision: 2,
     },
-    decide = vi.fn(async () => ({ kind: "result", result }));
+    decide = vi.fn(async () => ({ kind: "result", result })),
+    history = vi.fn(async () => ({
+      kind: "result",
+      result: { order_id: id, items: [], next_before_request_id: null },
+    }));
   const server = createApp(
     (app) =>
       registerCancellationRequestRoutes(app, {
-        service: { decide, context: async () => ({ kind: "denied" }) },
+        service: { decide, history, context: async () => ({ kind: "denied" }) },
         sessions: { authenticate: async () => actor },
         origin: "https://dental.example.test",
       }),
@@ -87,6 +91,33 @@ test("requests HTTP enforces origin current session strict command and no-store"
         })
       ).status,
     ).toBe(400);
+    const historyUrl = url.replace("cancellation-request", "request-history");
+    expect(
+      (
+        await fetch(historyUrl, {
+          method: "POST",
+          headers: { ...headers, origin: "https://evil.example" },
+          body: JSON.stringify({ order_id: id }),
+        })
+      ).status,
+    ).toBe(403);
+    expect(
+      (
+        await fetch(historyUrl, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ order_id: id, clinic_id: id }),
+        })
+      ).status,
+    ).toBe(400);
+    const historyResponse = await fetch(historyUrl, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ order_id: id }),
+    });
+    expect(historyResponse.status).toBe(200);
+    expect((await historyResponse.json()).order_id).toBe(id);
+    expect(history).toHaveBeenCalledTimes(1);
     expect(decide).not.toHaveBeenCalled();
     const response = await fetch(url, { method: "POST", headers, body });
     expect(response.status).toBe(200);

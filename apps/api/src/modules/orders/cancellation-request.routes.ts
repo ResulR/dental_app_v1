@@ -2,6 +2,7 @@ import type { Express } from "express";
 import {
   OrderCancellationRequestSchema,
   OrderLifecycleContextQuerySchema,
+  CancellationHistoryQuerySchema,
 } from "@dental-lab/contracts";
 import { readSessionCookie, mutationOriginAllowed } from "../identity/index.js";
 import type { createSessionService } from "../identity/index.js";
@@ -17,10 +18,14 @@ export function registerCancellationRequestRoutes(
 ) {
   if (!mutationOriginAllowed(services.origin, services.origin))
     throw new Error("INVALID_REQUEST_ORIGIN");
-  for (const action of ["decide", "context"] as const)
+  for (const action of ["decide", "context", "history"] as const)
     app.post(
       "/api/v1/orders/" +
-        (action === "decide" ? "cancellation-request" : "request-context"),
+        (action === "decide"
+          ? "cancellation-request"
+          : action === "history"
+            ? "request-history"
+            : "request-context"),
       async (req, res) => {
         if (!mutationOriginAllowed(req.headers.origin, services.origin)) {
           sendProblem(res, "FORBIDDEN", 403);
@@ -29,7 +34,9 @@ export function registerCancellationRequestRoutes(
         const input = (
           action === "decide"
             ? OrderCancellationRequestSchema
-            : OrderLifecycleContextQuerySchema
+            : action === "history"
+              ? CancellationHistoryQuerySchema
+              : OrderLifecycleContextQuerySchema
         ).safeParse(req.body);
         if (
           !req.is("application/json") ||

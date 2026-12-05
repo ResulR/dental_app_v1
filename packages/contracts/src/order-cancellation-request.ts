@@ -60,3 +60,31 @@ export const OrderRequestResultSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("conflict") }),
   z.strictObject({ kind: z.literal("pending_request") }),
 ]);
+
+export const CancellationHistoryQuerySchema = z.strictObject({
+  order_id: z.uuid(),
+  before_request_id: z.uuid().optional(),
+});
+export const CancellationHistorySchema = z.strictObject({
+  order_id: z.uuid(),
+  items: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        state: z.enum([
+          "pending",
+          "accepted",
+          "rejected",
+          "withdrawn",
+          "closed",
+        ]),
+        requested_at: z.iso.datetime(),
+        decided_at: z.iso.datetime().nullable(),
+        decision_reason: z.string().nullable(),
+        base_version_id: z.uuid(),
+        revision: RevisionSchema.min(1),
+      }),
+    )
+    .max(20),
+  next_before_request_id: z.uuid().nullable(),
+});

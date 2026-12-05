@@ -1853,6 +1853,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Complément 26/11 :** Les demandes d’annulation sont accessibles depuis le détail privé. La liste et le détail partagent les mêmes contrôles, avec une seule instance par travail. Le client vérifie l’identité de la commande renvoyée.
 - **Contrôle 26/11 :** une réponse `updated` doit mentionner la commande, la demande et l’état attendus pour l’action envoyée ; toute contradiction déclenche une relecture sans rejouer le POST.
 - **Complément 27/11 :** le reçu de succès doit porter la révision attendue augmentée d’une unité ; un numéro de révision obsolète ne confirme plus une décision.
+- **Complément 05/12 :** lecture paginée des demandes d’annulation depuis le suivi, y compris les refus et retraits qui ne changent pas le statut ; lecture privée sous session, clinique et droit de détail actuels, réponse liée à la commande, sans rejouer la décision. Les lignes portent état, dates, révision, version de base et motif ; une réponse étrangère est rejetée. Réception PostgreSQL et navigateur toujours ouvertes ; la décision elle-même conserve son contrat de conflit sur répétition.
 
 ### 10.9 — Implémenter annulation directe côté labo
 - **Statut :** ◐ Annulation laboratoire intégrée — réceptions différées
