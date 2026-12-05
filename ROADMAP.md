@@ -1955,6 +1955,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Application PostgreSQL :** aucune ; pas de nouvelle migration dans ce lot.
 - **Réception finale :** différée (transactions/verrous/privilèges réels, navigateur, pipeline fichiers et notifications).
 
+- **Complément 05/12 :** le formulaire partagé avec 10.12 conserve également l’intention du travail supplémentaire avant envoi dans le coffre chiffré, puis offre une recherche explicite du reçu et un rejeu manuel à clé inchangée. Test ciblé du reçu retrouvé sans changement de statut/révision de la source ; réception PostgreSQL réelle et navigateur encore ouvertes, drapeau fermé.
+
 ### 10.14 — Implémenter vues de la file des actions
 - **Statut :** ◐ En cours
 - **Priorité :** Critique

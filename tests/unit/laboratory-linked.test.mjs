@@ -407,6 +407,25 @@ test("read-only linked receipt lookup revalidates scope and never reserves anoth
   ).toBe("denied");
 });
 
+test("supplement can recover its exact receipt without changing the source", async () => {
+  const db = fixture({
+    grants: grants.filter((grant) => grant !== "orders.cancel"),
+  });
+  const svc = createLaboratoryLinkedWorkService(db);
+  const supplemental = { ...command, kind: "supplement", reason: undefined };
+  expect((await svc.lookup(actor, supplemental)).result.kind).toBe("missing");
+  const submitted = (await svc.submit(actor, supplemental)).result;
+  expect(submitted.kind).toBe("submitted");
+  expect(db.state.sourceStatus).toBe("manufacturing");
+  const writes = db.state.writes.length;
+  expect((await svc.lookup(actor, supplemental)).result).toEqual({
+    ...submitted,
+    replayed: true,
+  });
+  expect(db.state.writes.length).toBe(writes);
+  expect(db.state.sourceRevision).toBe(1);
+});
+
 test("catalogue forbiddance, missing references, unavailable exceptional acceptance and files fail closed", async () => {
   for (const patch of [
     { catalogState: "forbidden" },
