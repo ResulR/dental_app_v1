@@ -160,6 +160,19 @@ export async function catchUpMessages(
   return false;
 }
 
+// After a failed poll the UI has no trusted page to resume from. Reload the
+// latest page explicitly; never merge it with stale messages from before the failure.
+export async function recoverMessagePage(
+  conversationId: string,
+  fetchPage: (query: { conversation_id: string }) => Promise<Page>,
+) {
+  const page = await fetchPage({ conversation_id: conversationId });
+  assertSequence(page, conversationId);
+  if ((page.messages.at(-1)?.sequence_number ?? 0) !== page.last_message_seq)
+    throw new Error("MESSAGE_RECOVERY_INCOMPLETE");
+  return page;
+}
+
 // UI-only in-flight token. A late completion must not release a newer read;
 // server-side receipts remain the durable, monotone authority.
 export function createReadFlight() {

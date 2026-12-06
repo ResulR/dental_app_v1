@@ -2461,6 +2461,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Correctif 06/12 :** après erreur de sondage, la reconnexion recharge une page récente autoritative même si la page locale a été effacée ; identité de conversation, séquences contiguës et tête serveur sont vérifiées avant affichage. La conversation laboratoire hors première page est retrouvée par la clinique explicitement sélectionnée. Test ciblé ajouté mais Vitest non lancé conformément à la limite du VPS ; contrôle synthétique Node, typage web et lint ciblé réussis. Réception navigateur multi-session et PostgreSQL toujours ouvertes.
+
 ### 13.5 — Implémenter Envoyé et Lu
 - **Statut :** ◐ Conversations générales et de commande textuelles : marqueur monotone, reçu idempotent, non-lus de l'autre côté, Envoyé/Lu et lecture automatique des seuls messages visibles avec curseur contigu ; drapeaux fermés, tests avec doubles. Migration 0023 pour marqueurs antérieurs préparée, non appliquée. Validation PostgreSQL concurrente et navigateur/IntersectionObserver multi-session restent ouvertes ; ne vaut pas réception de 13.5.
 - **Priorité :** Critique

@@ -16,6 +16,7 @@ import {
   confirmsMutatedMessage,
   confirmsReadReceipt,
   mergeMessagePage,
+  recoverMessagePage,
 } from "./message-sync.js";
 import {
   generalConversations,
@@ -123,15 +124,13 @@ export function GeneralMessagingPanel({
       const known = latestConversations.current?.items.find(
         (item) => item.id === conversationId,
       );
-      if (!known || first.items.some((item) => item.id === conversationId))
+      const clinicId = known?.clinic_id ?? generalClinicId;
+      if (!clinicId || first.items.some((item) => item.id === conversationId))
         return first;
-      const scoped = await fetchConversations(
-        { clinic_id: known.clinic_id },
-        signal,
-      );
+      const scoped = await fetchConversations({ clinic_id: clinicId }, signal);
       return { ...first, items: [...first.items, ...scoped.items] };
     },
-    [fetchConversations],
+    [fetchConversations, generalClinicId],
   );
   useEffect(() => {
     const controller = new AbortController();
@@ -427,22 +426,29 @@ export function GeneralMessagingPanel({
         return;
       }
       const current = latestPage.current;
-      if (!current || current.conversation_id !== selected) return;
+      if (current && current.conversation_id !== selected) return;
       inFlight = true;
       try {
         const list = await loadConversationCounts(selected, controller.signal);
-        const caughtUp = await catchUpMessages(
-          current,
-          (query) => fetchMessages(query, controller.signal),
-          (page) => {
-            if (active)
-              setMessages((previous) =>
-                previous?.conversation_id === selected
-                  ? mergeMessagePage(previous, page)
-                  : previous,
-              );
-          },
-        );
+        const caughtUp = current
+          ? await catchUpMessages(
+              current,
+              (query) => fetchMessages(query, controller.signal),
+              (page) => {
+                if (active)
+                  setMessages((previous) =>
+                    previous?.conversation_id === selected
+                      ? mergeMessagePage(previous, page)
+                      : previous,
+                  );
+              },
+            )
+          : await recoverMessagePage(selected, (query) =>
+              fetchMessages(query, controller.signal),
+            ).then((page) => {
+              if (active) setMessages(page);
+              return true;
+            });
         if (!active) return;
         if (list.closed !== undefined) setClosed(list.closed);
         setConversations((previous) =>

@@ -9,6 +9,7 @@ import {
   confirmsMutatedMessage,
   confirmsReadReceipt,
   mergeMessagePage,
+  recoverMessagePage,
 } from "../../apps/web/src/features/messaging/message-sync.ts";
 
 const id = "91000000-0000-4000-8000-000000000001";
@@ -85,6 +86,24 @@ function page(from, to, options = {}) {
     ...options,
   };
 }
+test("reconnection reloads a trusted latest page after a failed poll", async () => {
+  const requests = [];
+  const latest = page(51, 60);
+  expect(
+    await recoverMessagePage(id, async (query) => {
+      requests.push(query);
+      return latest;
+    }),
+  ).toBe(latest);
+  expect(requests).toEqual([{ conversation_id: id }]);
+  for (const invalid of [
+    { ...latest, conversation_id: "foreign" },
+    { ...latest, last_message_seq: 61 },
+    { ...latest, messages: [latest.messages[0], latest.messages[2]] },
+  ]) {
+    await expect(recoverMessagePage(id, async () => invalid)).rejects.toThrow();
+  }
+});
 test("message mutation needs a fresh receipt for the exact conversation and message", () => {
   const result = page(4, 4);
   result.messages[0].revision = 2;
