@@ -45,6 +45,8 @@ test("configured runtime exposes verified terms only when explicitly enabled; PG
             },
           ],
         };
+      if (sql.includes("public.internal_notifications"))
+        return { rows: [{ ready: true }] };
       if (sql.includes("registration_readiness"))
         return { rows: [{ ready: true }] };
       if (sql.includes("FROM public.registration_current_terms"))
@@ -69,6 +71,7 @@ test("configured runtime exposes verified terms only when explicitly enabled; PG
       runtime = await createRuntime({
         ...env,
         DENTAL_LAB_REGISTRATION_ENABLED: String(enabled),
+        DENTAL_LAB_INTERNAL_NOTICES_ENABLED: String(enabled),
       });
       server = createApp(runtime.registerRoutes, () => {}).listen(
         0,

@@ -1102,6 +1102,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Réception finale 7.3 :** signupPG/API/commandeinterditepending,acceptances/audit/outbox/conversation etraceTermsdifférés ;aucuntextejuridique/identitéownerinventé. Suite7.4indépendante.
 
 - **Contrôle 06/12 :** formulaire et lecteur des conditions, création transactionnelle du compte clinique `pending`, acceptation versionnée, conversation, audit/outbox et avis interne propriétaire relus ; route non activée. La commande exige `approved` côté serveur. Les 21 tests ciblés de service, repository et runtime passent avec doubles ; aucun défaut nouveau démontré. Idempotence après réponse de COMMIT incertaine, réception PostgreSQL/navigateur, conditions validées et livraison réelle restent ouvertes.
+- **Correctif 06/12 :** le drapeau d’inscription refuse désormais une configuration sans avis internes, afin qu’une inscription acceptée dans la transaction ne prive pas silencieusement le propriétaire de son avis. Ce garde n’ouvre pas la route publique ; test de configuration ajouté. Conditions publiées, récupération du COMMIT incertain, réceptions et activation restent ouverts.
 
 ### 7.4 — Implémenter approbation et refus de clinique
 

@@ -16,10 +16,17 @@ test("registration disabled by default and cannot bypass authentication config",
     expect(() =>
       registrationEnabled({ DENTAL_LAB_REGISTRATION_ENABLED: value }),
     ).toThrow();
+  expect(() =>
+    registrationEnabled({
+      DENTAL_LAB_REGISTRATION_ENABLED: "true",
+      DENTAL_LAB_AUTH_ENABLED: "true",
+    }),
+  ).toThrow("INVALID_REGISTRATION_CONFIG");
   expect(
     registrationEnabled({
       DENTAL_LAB_REGISTRATION_ENABLED: "true",
       DENTAL_LAB_AUTH_ENABLED: "true",
+      DENTAL_LAB_INTERNAL_NOTICES_ENABLED: "true",
     }),
   ).toBe(true);
 });
