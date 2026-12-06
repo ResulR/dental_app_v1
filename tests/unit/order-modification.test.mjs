@@ -454,6 +454,7 @@ test("decided modification remains comparable by authorized clinic, foreign scop
     { accountId: shade, sessionId: shade },
     { order_id: id },
   );
+  expect(history.result.order_id).toBe(id);
   expect(history.result.items[0]).toMatchObject({
     state: "rejected",
     decision_reason: "Synthetic refusal",
@@ -488,7 +489,7 @@ test("decided modification remains comparable by authorized clinic, foreign scop
 });
 
 test("modification client rejects contradictory successes and foreign comparison snapshots", async () => {
-  const signal = new AbortController().signal;
+  const signal = new globalThis.AbortController().signal;
   const reply = (value) =>
     createOrderModificationClient(async () => ({
       status: 200,
@@ -551,6 +552,15 @@ test("modification client rejects contradictory successes and foreign comparison
   await expect(
     reply({ ...proposedReply, revision: 2 }).propose(proposal, signal),
   ).rejects.toThrow("MODIFICATION_REPLY_CONTRADICTORY");
+  const scopedHistory = {
+    order_id: id,
+    items: [],
+    next_before_request_id: null,
+  };
+  expect((await reply(scopedHistory).history(id, signal)).order_id).toBe(id);
+  await expect(
+    reply({ ...scopedHistory, order_id: shade }).history(id, signal),
+  ).rejects.toThrow("MODIFICATION_HISTORY_SCOPE_CHANGED");
   expect((await reply(record.result).context(id, signal)).request_id).toBe(id);
   await expect(
     reply({

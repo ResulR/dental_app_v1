@@ -76,6 +76,7 @@ export function createOrderModificationRepository(
         return {
           kind: "result" as const,
           result: OrderModificationHistorySchema.parse({
+            order_id: input.order_id,
             items,
             next_before_request_id:
               rows.rows.length > 20 ? rows.rows[19]!.id : null,

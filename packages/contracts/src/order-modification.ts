@@ -52,6 +52,7 @@ const HistoryItem = z.strictObject({
   proposed_version_id: z.uuid(),
 });
 export const OrderModificationHistorySchema = z.strictObject({
+  order_id: z.uuid(),
   items: z.array(HistoryItem).max(20),
   next_before_request_id: z.uuid().nullable(),
 });

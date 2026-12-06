@@ -6,7 +6,11 @@ export function appendModificationHistory(
   expectedCursor?: string,
 ): OrderModificationHistory | null {
   if (!expectedCursor) return incoming;
-  if (!current || current.next_before_request_id !== expectedCursor)
+  if (
+    !current ||
+    current.order_id !== incoming.order_id ||
+    current.next_before_request_id !== expectedCursor
+  )
     return current;
   const known = new Set(current.items.map((item) => item.id));
   const additional = incoming.items.filter((item) => {
@@ -15,6 +19,7 @@ export function appendModificationHistory(
     return true;
   });
   return {
+    order_id: current.order_id,
     items: [...current.items, ...additional],
     next_before_request_id:
       incoming.next_before_request_id === expectedCursor

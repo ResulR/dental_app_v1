@@ -61,7 +61,7 @@ export function createOrderModificationClient(transport: typeof fetch = fetch) {
       signal: AbortSignal,
       before_request_id?: string,
     ) {
-      return OrderModificationHistorySchema.parse(
+      const history = OrderModificationHistorySchema.parse(
         await post(
           "history",
           OrderModificationHistoryQuerySchema.parse({
@@ -71,6 +71,9 @@ export function createOrderModificationClient(transport: typeof fetch = fetch) {
           signal,
         ),
       );
+      if (history.order_id !== order_id)
+        throw new Error("MODIFICATION_HISTORY_SCOPE_CHANGED");
+      return history;
     },
     async context(order_id: string, signal: AbortSignal, request_id?: string) {
       const context = OrderModificationContextSchema.parse(
