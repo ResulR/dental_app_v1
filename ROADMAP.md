@@ -1912,6 +1912,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 03/12 :** revue des chemins de décision et d’édition : le serveur verrouille commande et version avant le passage en fabrication, fixe `manufacturing_version_id` et refuse ensuite les écritures officielles ; les demandes pendantes bloquent le démarrage. L’interface de revue rejette désormais le détail d’une autre commande et un reçu `updated` dont commande, version, révision ou statut contredisent la décision, avant toute confirmation visuelle ; une réponse incertaine exige une relecture sans renvoi automatique. Six assertions Node ciblées réussies ; typage web, lint et diff réussis ; le fichier de test Vitest ajouté n’a pas été exécuté à cause du SIGABRT précédent. Fichiers de fabrication encore indistribuables ; PostgreSQL réel et navigateur non réceptionnés.
 
+- **Contrôle 06/12 :** parcours ciblé revu : démarrage sur version/révision courantes sous verrou, absence de demande pendante, fixation de `manufacturing_version_id` ; édition et acceptation de modification refusées après fabrication, reçu client recoupé et relecture explicite en cas de réponse incertaine. Les 11 tests ciblés des décisions, reçus et affichage ont réussi avec doubles ; aucun défaut supplémentaire démontré. La réception PostgreSQL concurrente et navigateur demeure ouverte ; statut partiel conservé.
+
 ### 10.12 — Implémenter commande liée de remplacement
 - **Statut :** ◐ En cours
 - **Priorité :** Critique
