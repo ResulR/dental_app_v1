@@ -1082,7 +1082,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 > Complément intégration première connexion13/10 : bootstrap privé du propriétaire implémenté (hors inscription publique), autorisation privée/empreintes/transaction verrouillée/refus réutilisation/audit et marqueur durable ; harness PostgreSQL isolé commit/rollback/concurrence préparé. Contrôles hors ligne réussis, aucune création réelle ni réception SQL/HTTPS. Dossiers FIRST_OWNER_BOOTSTRAP_ADMIN et FIRST_LOGIN_RUNTIME ; validation réelle groupée possible après accords particuliers. L'inscription clinique de ce point reste partielle. Email critique livré et déploiement complet restent ouverts.
 
-- **Statut :** ◐ Noyau implémenté/testé hors ligne — persistance/API/recette différées
+- **Statut :** ◐ Formulaire albanais, API et transaction préparés derrière drapeau fermé — conditions publiées, réception PostgreSQL/navigateur et livraison différées
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Authentification, comptes et gouvernance
@@ -1100,6 +1100,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne 7.3 :** 45unitaires dont7signupportsdoublés,lint/buildAPI/frontières/format passés,pic66/100.
 - **Application PostgreSQL 7.3 :** aucunnouvelSQL7.3appliqué ;stockageacceptations/docversions/bootstrapowner etgrants0010 requis avantintégration.
 - **Réception finale 7.3 :** signupPG/API/commandeinterditepending,acceptances/audit/outbox/conversation etraceTermsdifférés ;aucuntextejuridique/identitéownerinventé. Suite7.4indépendante.
+
+- **Contrôle 06/12 :** formulaire et lecteur des conditions, création transactionnelle du compte clinique `pending`, acceptation versionnée, conversation, audit/outbox et avis interne propriétaire relus ; route non activée. La commande exige `approved` côté serveur. Les 21 tests ciblés de service, repository et runtime passent avec doubles ; aucun défaut nouveau démontré. Idempotence après réponse de COMMIT incertaine, réception PostgreSQL/navigateur, conditions validées et livraison réelle restent ouvertes.
 
 ### 7.4 — Implémenter approbation et refus de clinique
 
