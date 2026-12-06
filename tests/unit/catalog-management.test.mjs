@@ -30,6 +30,16 @@ function fixture(patch = {}) {
       return { rows: patch.noOwner ? [] : [{ id }] };
     if (sql.startsWith("SELECT o.id,o.clinic_id"))
       return { rows: patch.orders ?? [] };
+    if (
+      sql.startsWith(
+        "SELECT o.id FROM public.orders o JOIN public.order_versions",
+      )
+    )
+      return {
+        rows: (patch.orders ?? [])
+          .filter((order) => order.current_uses_reference)
+          .map((order) => ({ id: order.id })),
+      };
     if (sql.startsWith("SELECT o.id,o.number"))
       return { rows: patch.impacts ?? [] };
     if (sql.startsWith("SELECT r.id"))
@@ -244,12 +254,17 @@ const restriction = {
   expected_revision: 1,
   reason: "Synthetic safety reason",
 };
-test("restriction blocks non-delivered historical works without rewriting orders; owner alert shares transaction", async () => {
+test("restriction blocks current non-delivered works without rewriting orders; owner alert shares transaction", async () => {
   const delivered = "82000000-0000-4000-8000-000000000002";
   const db = fixture({
     orders: [
-      { id, clinic_id: id, status: "accepted" },
-      { id: delivered, clinic_id: id, status: "delivered" },
+      { id, clinic_id: id, status: "accepted", current_uses_reference: true },
+      {
+        id: delivered,
+        clinic_id: id,
+        status: "delivered",
+        current_uses_reference: true,
+      },
     ],
   });
   expect(
@@ -292,6 +307,44 @@ test("restriction blocks non-delivered historical works without rewriting orders
     )[0],
   ).toContain("FOR UPDATE OF o");
 });
+test("restriction retains historical impacts without blocking a replaced official version", async () => {
+  const historical = "82000000-0000-4000-8000-000000000003";
+  const db = fixture({
+    profile: "owner",
+    orders: [
+      { id, clinic_id: id, status: "accepted", current_uses_reference: true },
+      {
+        id: historical,
+        clinic_id: id,
+        status: "accepted",
+        current_uses_reference: false,
+      },
+    ],
+    impacts: [
+      { id: historical, number: "2", clinic_id: id, status: "accepted" },
+    ],
+  });
+  expect(
+    await createCatalogManagementService(db).change(actor, id, restriction),
+  ).toMatchObject({ kind: "applied" });
+  const blocks = writes(db).filter(([sql]) =>
+    sql.startsWith("INSERT INTO public.order_security_blocks"),
+  );
+  expect(blocks).toHaveLength(1);
+  expect(blocks[0][1][0]).toBe(id);
+  const affectedQuery = db.query.mock.calls.find(([sql]) =>
+    sql.startsWith("SELECT o.id,o.clinic_id"),
+  )[0];
+  const currentQuery = db.query.mock.calls.find(([sql]) =>
+    sql.startsWith(
+      "SELECT o.id FROM public.orders o JOIN public.order_versions",
+    ),
+  )[0];
+  expect(currentQuery).toContain("v.id=o.current_version_id");
+  expect(affectedQuery).toContain("FOR UPDATE OF o");
+  const impacts = await createCatalogManagementService(db).impacts(actor, id);
+  expect(impacts.items).toMatchObject([{ id: historical }]);
+});
 test("restriction requires reason, cannot be overwritten and remains possible after current entry removal", async () => {
   for (const reason of [" ", "x".repeat(2001)]) {
     const db = fixture();
@@ -324,7 +377,14 @@ test("security block or owner notification failures abort without retry or downg
   ]) {
     const db = fixture({
       fail,
-      orders: [{ id, clinic_id: id, status: "manufacturing" }],
+      orders: [
+        {
+          id,
+          clinic_id: id,
+          status: "manufacturing",
+          current_uses_reference: true,
+        },
+      ],
     });
     await expect(
       createCatalogManagementService(db).change(actor, id, restriction),

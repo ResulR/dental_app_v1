@@ -184,6 +184,14 @@ export function createCatalogManagementRepository(database: Database) {
           );
           if (affected.rows.length > 1000)
             throw new Error("CATALOG_IMPACT_CAPACITY_EXCEEDED");
+          // Re-read the official version after locking the orders. Historical
+          // versions remain visible to the owner, but only current instructions
+          // can prevent progression of a non-delivered work.
+          const current = await tx.query<{ id: string }>(
+            `SELECT o.id FROM public.orders o JOIN public.order_versions v ON v.id=o.current_version_id AND v.order_id=o.id JOIN public.catalog_reference_snapshots s ON s.id IN(v.material_snapshot_id,v.shade_snapshot_id,v.work_type_snapshot_id) WHERE o.id=ANY($2::uuid[]) AND s.reference_id=$1`,
+            [id, affected.rows.map((order) => order.id)],
+          );
+          const currentIds = new Set(current.rows.map((row) => row.id));
           const changed = await tx.query(
             "UPDATE public.catalog_references SET use_state='forbidden',forbidden_reason=$2,revision=revision+1,changed_at=GREATEST(clock_timestamp(),created_at),changed_by=$3 WHERE id=$1 AND revision=$4 RETURNING id",
             [id, command.reason, actor.accountId, previous.revision],
@@ -191,7 +199,7 @@ export function createCatalogManagementRepository(database: Database) {
           if (changed.rows.length !== 1)
             throw new Error("CATALOG_WRITE_FAILED");
           for (const order of affected.rows)
-            if (order.status !== "delivered")
+            if (order.status !== "delivered" && currentIds.has(order.id))
               await tx.query(
                 "INSERT INTO public.order_security_blocks(order_id,clinic_id,reference_id,reason,created_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(order_id,reference_id) WHERE cleared_at IS NULL DO NOTHING",
                 [
