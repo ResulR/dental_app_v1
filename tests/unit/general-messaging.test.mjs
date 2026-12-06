@@ -160,10 +160,17 @@ test("general messaging flag is closed and rejects an incomplete activation", ()
   expect(() =>
     generalMessagingEnabled({ DENTAL_LAB_GENERAL_MESSAGING_ENABLED: "true" }),
   ).toThrow();
+  expect(() =>
+    generalMessagingEnabled({
+      DENTAL_LAB_GENERAL_MESSAGING_ENABLED: "true",
+      DENTAL_LAB_REGISTRATION_ENABLED: "true",
+    }),
+  ).toThrow("INVALID_GENERAL_MESSAGING_CONFIG");
   expect(
     generalMessagingEnabled({
       DENTAL_LAB_GENERAL_MESSAGING_ENABLED: "true",
       DENTAL_LAB_REGISTRATION_ENABLED: "true",
+      DENTAL_LAB_INTERNAL_NOTICES_ENABLED: "true",
     }),
   ).toBe(true);
 });
