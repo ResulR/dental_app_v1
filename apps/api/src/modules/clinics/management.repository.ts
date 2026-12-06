@@ -127,6 +127,62 @@ export function createClinicManagementRepository(
         return "applied";
       });
     },
+    async reviewReceipt(input: ClinicDecision) {
+      return database.transaction(async (tx) => {
+        const authority = await access(tx);
+        if (!authority || authority.profile !== "owner" || !authority.owner)
+          return { kind: "denied" as const };
+        const current = await tx.query<{
+          revision: string;
+          review_state: string;
+        }>(
+          "SELECT revision::text,review_state FROM public.clinics WHERE id=$1 FOR SHARE",
+          [input.clinicId],
+        );
+        const clinic = current.rows[0];
+        if (!clinic) return { kind: "denied" as const };
+        const revision = input.expectedRevision + 1;
+        const events = await tx.query<{
+          actor_id: string;
+          next_state: string;
+          reason: string | null;
+        }>(
+          "SELECT actor_id,next_state,reason FROM public.clinic_review_events WHERE clinic_id=$1 AND aggregate_revision=$2",
+          [input.clinicId, revision],
+        );
+        if (
+          events.rows.length === 0 &&
+          clinic.review_state === "pending" &&
+          Number(clinic.revision) === input.expectedRevision
+        )
+          return {
+            kind: "result" as const,
+            result: { kind: "missing" as const },
+          };
+        const event = events.rows[0];
+        if (
+          events.rows.length !== 1 ||
+          !event ||
+          event.actor_id !== identity.accountId ||
+          event.next_state !== input.decision ||
+          (event.reason ?? "") !== (input.reason?.trim() ?? "") ||
+          clinic.review_state !== input.decision ||
+          Number(clinic.revision) < revision
+        )
+          return {
+            kind: "result" as const,
+            result: { kind: "conflict" as const },
+          };
+        return {
+          kind: "result" as const,
+          result: {
+            kind: "confirmed" as const,
+            decision: input.decision,
+            revision,
+          },
+        };
+      });
+    },
     async updateProfile(
       clinicId: string,
       input: unknown,

@@ -13,11 +13,17 @@ function database(patch = {}) {
         rows: [
           {
             profile: patch.profile ?? "admin",
-            owner: false,
+            owner: patch.profile === "owner",
             managed: patch.managed ?? true,
           },
         ],
       };
+    if (
+      sql.startsWith(
+        "SELECT actor_id,next_state,reason FROM public.clinic_review_events",
+      )
+    )
+      return { rows: patch.event ? [patch.event] : [] };
     if (sql.includes("SELECT revision::text"))
       return {
         rows: [
@@ -99,6 +105,68 @@ test("revoked sessions, permissions, stale revision and prior decision do not wr
     ).toBe(false);
   }
 });
+test("owner can reconcile a lost review response but foreign or contradictory events never confirm", async () => {
+  const owner = { ...identity, profile: "owner" };
+  const accepted = { actor_id: id, next_state: "approved", reason: null };
+  const pending = database({ profile: "owner" });
+  expect(
+    (
+      await createClinicManagementRepository(pending, owner).reviewReceipt(
+        decision,
+      )
+    ).result,
+  ).toEqual({ kind: "missing" });
+  const confirmed = database({
+    profile: "owner",
+    revision: "2",
+    state: "approved",
+    event: accepted,
+  });
+  expect(
+    (
+      await createClinicManagementRepository(confirmed, owner).reviewReceipt(
+        decision,
+      )
+    ).result,
+  ).toEqual({ kind: "confirmed", decision: "approved", revision: 2 });
+  expect(
+    confirmed.query.mock.calls.some(([sql]) =>
+      /^(UPDATE|INSERT|DELETE)/.test(sql),
+    ),
+  ).toBe(false);
+  for (const patch of [
+    { event: { ...accepted, actor_id: clinic } },
+    { event: { ...accepted, next_state: "refused" } },
+    { event: { ...accepted, reason: "different" } },
+    { event: accepted, state: "refused" },
+  ]) {
+    const db = database({
+      profile: "owner",
+      revision: "2",
+      state: "approved",
+      ...patch,
+    });
+    expect(
+      (
+        await createClinicManagementRepository(db, owner).reviewReceipt(
+          decision,
+        )
+      ).result.kind,
+    ).toBe("conflict");
+  }
+  for (const patch of [{ revoked: true }, { profile: "admin" }]) {
+    const db = database(patch);
+    expect(
+      (
+        await createClinicManagementRepository(
+          db,
+          patch.profile === "admin" ? identity : owner,
+        ).reviewReceipt(decision)
+      ).kind,
+    ).toBe("denied");
+  }
+});
+
 test("each persistence failure escapes transaction without retry or success", async () => {
   for (const fail of [
     "UPDATE public.clinics",

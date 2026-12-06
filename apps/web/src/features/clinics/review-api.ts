@@ -3,6 +3,7 @@ import {
   ClinicDirectorySchema,
   ClinicIdSchema,
   ClinicReviewRequestSchema,
+  ClinicReviewReceiptSchema,
 } from "@dental-lab/contracts";
 import type { ClinicReviewRequest } from "@dental-lab/contracts";
 export function createClinicReviewClient(transport: typeof fetch = fetch) {
@@ -35,6 +36,26 @@ export function createClinicReviewClient(transport: typeof fetch = fetch) {
       if (response.status !== 200) return null;
       const parsed = ClinicReviewQueueSchema.safeParse(await response.json());
       return parsed.success ? parsed.data : null;
+    },
+    async receipt(id: string, input: ClinicReviewRequest, signal: AbortSignal) {
+      if (
+        !ClinicIdSchema.safeParse(id).success ||
+        !ClinicReviewRequestSchema.safeParse(input).success
+      )
+        throw new Error("REVIEW_RECEIPT_INVALID");
+      const response = await transport(
+        "/api/v1/clinics/" + encodeURIComponent(id) + "/review-receipt",
+        {
+          ...options,
+          signal,
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      );
+      if (response.status !== 200 || signal.aborted)
+        throw new Error("REVIEW_RECEIPT_UNAVAILABLE");
+      return ClinicReviewReceiptSchema.parse(await response.json());
     },
     async decide(
       id: string,

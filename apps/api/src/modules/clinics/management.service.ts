@@ -24,5 +24,6 @@ export function createClinicManagementService(
     directory: store.directory,
     pending: store.pending,
     decide: (input: ClinicDecision) => review.decide(identity, input),
+    reviewReceipt: store.reviewReceipt,
   };
 }

@@ -1128,6 +1128,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Application PostgreSQL 7.4 :** 0012 NONAPPLIQUÉE,SHA/procédurePOINT_7_4_ADMIN,jalon7 àpréparer.
 - **Réception finale 7.4 :** 4refusSQL/ROLLBACK etpermissions/race/transaction/audit/notificationsPG-API différés ; pas de décision réelle ni étatproductionvalidé. Suite7.5indépendante.
 
+- **Complément 06/12 :** après réponse incertaine d’une décision, consultation explicite du reçu durable sous session propriétaire courante, droit propriétaire et verrou de clinique : événement, auteur, décision, motif, révision et statut actuel doivent concorder. Résultat absent distinct de contradiction ; aucun rejeu automatique. Action albanaise dans la file et tests ciblés avec doubles ; route sous le drapeau de gestion clinique toujours fermé. Recette PostgreSQL concurrente et navigateur différées.
+
 ### 7.5 — Implémenter profil clinique et modifications autorisées
 
 > Complément 02/12 : l’annuaire peut revenir sur les pages précédentes en relisant chaque page depuis l’API autorisée ; aucun résultat clinique n’est conservé dans la pile locale de curseurs. Vérification unitaire du retour et test d’autorisation paginée avec doubles ; réception navigateur/SQL maintenue ouverte.

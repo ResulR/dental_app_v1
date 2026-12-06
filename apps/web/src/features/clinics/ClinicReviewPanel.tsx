@@ -24,6 +24,13 @@ export function ClinicReviewPanel({
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState<{
+    id: string;
+    name: string;
+    expected_revision: number;
+    decision: "approved" | "refused";
+    reason?: string;
+  } | null>(null);
   const pending = useRef<AbortController | null>(null);
   useEffect(
     () => () => {
@@ -59,6 +66,7 @@ export function ClinicReviewPanel({
     setQueue(null);
     setSelected(null);
     setReason("");
+    setUncertain(null);
     await operation(async (signal) => {
       const result = await api.pending(signal, after);
       if (signal.aborted) return;
@@ -74,20 +82,19 @@ export function ClinicReviewPanel({
   async function decide(decision: "approved" | "refused") {
     if (!selected || pending.current) return;
     const current = selected;
+    const request = {
+      expected_revision: current.revision,
+      decision,
+      ...(reason.trim() ? { reason: reason.trim() } : {}),
+    };
+    setUncertain({ id: current.id, name: current.name, ...request });
     setQueue(null);
     setSelected(null);
     setReason("");
     await operation(async (signal) => {
-      const result = await api.decide(
-        current.id,
-        {
-          expected_revision: current.revision,
-          decision,
-          ...(reason.trim() ? { reason: reason.trim() } : {}),
-        },
-        signal,
-      );
+      const result = await api.decide(current.id, request, signal);
       if (signal.aborted) return;
+      if (result !== "uncertain") setUncertain(null);
       if (result === "applied" && onApplied) {
         onApplied();
         return;
@@ -103,6 +110,41 @@ export function ClinicReviewPanel({
       );
     });
   }
+  async function recover() {
+    if (!uncertain) return;
+    const request = uncertain;
+    await operation(async (signal) => {
+      const receipt = await api.receipt(
+        request.id,
+        {
+          expected_revision: request.expected_revision,
+          decision: request.decision,
+          ...(request.reason !== undefined ? { reason: request.reason } : {}),
+        },
+        signal,
+      );
+      if (signal.aborted) return;
+      if (
+        receipt.kind === "confirmed" &&
+        receipt.decision === request.decision &&
+        receipt.revision === request.expected_revision + 1
+      ) {
+        setUncertain(null);
+        setMessage(
+          `Vendimi për ${request.name} u verifikua: ${receipt.decision === "approved" ? "miratuar" : "refuzuar"}, r${receipt.revision}.`,
+        );
+        onApplied?.();
+      } else if (receipt.kind === "missing") {
+        setMessage(
+          "Nuk ka vendim të regjistruar. Ringarkoni listën përpara një veprimi të ri.",
+        );
+      } else {
+        setMessage(
+          "Vendimi ose rishikimi nuk përputhet. Mos e përsëritni; kontrolloni historikun.",
+        );
+      }
+    });
+  }
   return (
     <section aria-label="Miratimi i klinikave">
       <h3>Klinikat në pritje</h3>
@@ -115,6 +157,11 @@ export function ClinicReviewPanel({
         Ngarko kërkesat
       </Button>
       {message && <p role="status">{message}</p>}
+      {uncertain && (
+        <Button disabled={busy} onClick={() => void recover()}>
+          Kërko faturën e vendimit për {uncertain.name}
+        </Button>
+      )}
       {queue && (
         <>
           <ul>

@@ -4,6 +4,7 @@ import {
   ClinicContactUpdateSchema,
   RevisionSchema,
   ClinicReviewRequestSchema,
+  ClinicReviewReceiptSchema,
 } from "@dental-lab/contracts";
 import { readSessionCookie, mutationOriginAllowed } from "../identity/index.js";
 import type { createSessionService } from "../identity/index.js";
@@ -172,6 +173,44 @@ export function registerClinicManagementRoutes(
       return;
     }
     res.json(queue);
+  });
+  app.post("/api/v1/clinics/:id/review-receipt", async (req, res) => {
+    if (!mutationOriginAllowed(req.headers.origin, services.origin)) {
+      sendProblem(res, "FORBIDDEN", 403);
+      return;
+    }
+    const parsed = ClinicReviewRequestSchema.safeParse(req.body);
+    if (
+      !req.is("application/json") ||
+      Object.keys(req.query).length ||
+      !ClinicIdSchema.safeParse(req.params.id).success ||
+      !parsed.success
+    ) {
+      sendProblem(res, "VALIDATION_FAILED", 400);
+      return;
+    }
+    const token = readSessionCookie(req.headers.cookie);
+    const identity = token ? await services.sessions.authenticate(token) : null;
+    if (!identity) {
+      sendProblem(res, "AUTHENTICATION_REQUIRED", 401);
+      return;
+    }
+    const checked = await createClinicManagementService(
+      services.database,
+      identity,
+    ).reviewReceipt({
+      clinicId: req.params.id as string,
+      expectedRevision: parsed.data.expected_revision,
+      decision: parsed.data.decision,
+      ...(parsed.data.reason !== undefined
+        ? { reason: parsed.data.reason }
+        : {}),
+    });
+    if (checked.kind === "denied") {
+      sendProblem(res, "FORBIDDEN", 403);
+      return;
+    }
+    res.json(ClinicReviewReceiptSchema.parse(checked.result));
   });
   app.post("/api/v1/clinics/:id/review", async (req, res) => {
     if (!mutationOriginAllowed(req.headers.origin, services.origin)) {

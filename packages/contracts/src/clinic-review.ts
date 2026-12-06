@@ -37,3 +37,13 @@ export const ClinicDirectorySchema = z.strictObject({
   next_after: ClinicIdSchema.nullable(),
 });
 export type ClinicDirectory = z.infer<typeof ClinicDirectorySchema>;
+
+export const ClinicReviewReceiptSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("confirmed"),
+    decision: z.enum(["approved", "refused"]),
+    revision: RevisionSchema.min(2),
+  }),
+  z.strictObject({ kind: z.literal("missing") }),
+  z.strictObject({ kind: z.literal("conflict") }),
+]);
