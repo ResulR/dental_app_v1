@@ -2803,6 +2803,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Commit Git :** Oui si un fichier versionné change ; sinon sans objet
 - **Pourquoi maintenant :** respecter l'ordre des dépendances et obtenir une preuve de clôture avant la suite.
 
+- **Complément 06/12 :** le client refuse un reçu de synchronisation dont la révision ne vaut pas celle attendue + 1, y compris après rejeu. L’intention chiffrée reste non réglée en cas de réponse contradictoire. Contrôle synthétique et typage ciblé ; multi-appareils, fichiers et réceptions réelles restent ouverts.
+
 ### 15.7 — Implémenter détection des conflits
 - **Statut :** ◐ Le serveur renvoie un conflit sur révision obsolète et sur réutilisation contradictoire d'une clé idempotente, sans écrire. La lecture du tombstone est cloisonnée. Choix explicite serveur/clone local codé pour brouillons textuels, avec comparaison des révisions et confirmation spécifique avant retrait local si le serveur a supprimé ou soumis le brouillon ; fichiers et tests multi-appareils restent à faire ; aucun conflit n'est résolu automatiquement.
 - **Priorité :** Haute

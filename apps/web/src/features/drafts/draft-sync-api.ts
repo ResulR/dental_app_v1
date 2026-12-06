@@ -66,4 +66,12 @@ export const readServerDraft = (draft_id: string) =>
     value === null ? null : DraftSnapshotSchema.parse(value),
   );
 export const commitServerDraft = (command: DraftCommand) =>
-  request("commit", command, (value) => DraftCommitResultSchema.parse(value));
+  request("commit", command, (value) => {
+    const reply = DraftCommitResultSchema.parse(value);
+    if (
+      reply.kind === "committed" &&
+      reply.revision !== String(command.expected_revision + 1)
+    )
+      throw new Error("DRAFT_COMMIT_REVISION_MISMATCH");
+    return reply;
+  });

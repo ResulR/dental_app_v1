@@ -134,3 +134,24 @@ test("delete intent can be replayed after an uncertain response without dropping
     transport.mock.calls.map(([, options]) => JSON.parse(options.body)),
   ).toEqual([command, command]);
 });
+
+test("a contradictory commit revision keeps the encrypted intention unresolved", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(
+        new globalThis.Response(
+          JSON.stringify({ kind: "committed", revision: "7", replayed: true }),
+          { status: 200 },
+        ),
+      ),
+  );
+  await expect(
+    commitServerDraft({
+      draft_id: id,
+      expected_revision: 2,
+      idempotency_key: "90000000-0000-4000-8000-000000000003",
+    }),
+  ).rejects.toThrow("DRAFT_COMMIT_REVISION_MISMATCH");
+});
