@@ -1459,7 +1459,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Préparation15/10 :** Commande restrict, aucun contournement par édition/retrait, alerte propriétaire transactionnelle préparée sans livraison. Refus de soumission/acceptation présent dans les writers 9–10 ; SQL/navigateur et décision de levée différés.
 
 ### 8.5 — Implémenter blocage des travaux concernés
-- **Statut :** ◐ Blocages et examen propriétaire intégrés — réception et progression différées
+- **Statut :** ◐ Blocage de la version courante et examen historique intégrés — réceptions et levée différées
 - **Priorité :** Haute
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Catalogue et paramètres
