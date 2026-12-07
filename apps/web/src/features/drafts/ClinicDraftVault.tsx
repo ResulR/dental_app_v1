@@ -93,6 +93,9 @@ export function ClinicDraftVault<T>({
     | { draft_id: string; revision: "0"; state: "missing"; payload: null }
     | null
   >(null);
+  const [conflictLocal, setConflictLocal] = useState<ServerDraftPayload | null>(
+    null,
+  );
   const [online, setOnline] = useState(navigator.onLine);
   const canChange = canChangeLocalDraft(
     disabled,
@@ -371,6 +374,7 @@ export function ClinicDraftVault<T>({
       return;
     }
     if (answer.kind === "conflict") {
+      setConflictLocal(toServer(value));
       try {
         setConflict(
           (await readServerDraft(command.draft_id)) ?? {
@@ -412,6 +416,7 @@ export function ClinicDraftVault<T>({
     setRevision(committedRevision);
     setRemote(next);
     setConflict(null);
+    setConflictLocal(null);
     setMessage(
       command.payload
         ? "Drafti u sinkronizua në server. Porosia nuk u dërgua."
@@ -579,6 +584,12 @@ export function ClinicDraftVault<T>({
       const server = await readServerDraft(selectedDraft.draft_id);
       const inspection = inspectDraftImport(selectedDraft, server);
       if (inspection !== "ready") {
+        const local = await readLocalDraft<T>(
+          db.current!,
+          envelope,
+          key.current!,
+        );
+        setConflictLocal(local ? toServer(local.value) : null);
         setConflict(
           server?.draft_id === selectedDraft.draft_id
             ? server
@@ -665,6 +676,7 @@ export function ClinicDraftVault<T>({
       setRevision(0);
       setRemote(null);
       setConflict(null);
+      setConflictLocal(null);
       setMessage(
         "Versioni i serverit është fshirë; drafti lokal u hoq me kërkesën tuaj.",
       );
@@ -691,6 +703,7 @@ export function ClinicDraftVault<T>({
       setRevision(localRevision);
       setRemote(next);
       setConflict(null);
+      setConflictLocal(null);
       setMessage("Versioni i serverit u zgjodh. Rishikoni të dhënat.");
     });
   }
@@ -727,6 +740,7 @@ export function ClinicDraftVault<T>({
       setRevision(localRevision);
       setRemote(next);
       setConflict(null);
+      setConflictLocal(null);
       setMessage(
         "Kopja lokale u ruajt me identitet të ri. Sinkronizojeni vetëm me veprim të qartë.",
       );
@@ -1009,6 +1023,67 @@ export function ClinicDraftVault<T>({
                     — {conflictStateLabel(conflict.state)}. Asgjë nuk u
                     zëvendësua.
                   </p>
+                  {conflictLocal &&
+                    conflict.state === "active" &&
+                    conflict.payload && (
+                      <table>
+                        <caption>Krahasimi i draftit të ruajtur</caption>
+                        <thead>
+                          <tr>
+                            <th>Fusha</th>
+                            <th>Lokalisht</th>
+                            <th>Në server</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(
+                            [
+                              [
+                                "Pacienti / referenca",
+                                conflictLocal.patient,
+                                conflict.payload.patient,
+                              ],
+                              [
+                                "Data e kërkuar",
+                                conflictLocal.requested_delivery_date,
+                                conflict.payload.requested_delivery_date,
+                              ],
+                              [
+                                "Materiali",
+                                conflictLocal.material,
+                                conflict.payload.material,
+                              ],
+                              [
+                                "Ngjyra",
+                                conflictLocal.shade,
+                                conflict.payload.shade,
+                              ],
+                              [
+                                "Lloji i punës",
+                                conflictLocal.work_type,
+                                conflict.payload.work_type,
+                              ],
+                              [
+                                "Përshkrimi",
+                                conflictLocal.description,
+                                conflict.payload.description,
+                              ],
+                              [
+                                "Dhëmbët",
+                                conflictLocal.teeth,
+                                conflict.payload.teeth,
+                              ],
+                            ] as const
+                          ).map(([label, local, server]) => (
+                            <tr key={label}>
+                              <th>{label}</th>
+                              <td>{JSON.stringify(local ?? null)}</td>
+                              <td>{JSON.stringify(server ?? null)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
                   {conflict.state !== "missing" && (
                     <Button
                       disabled={busy || !canChange}
@@ -1031,6 +1106,8 @@ export function ClinicDraftVault<T>({
             disabled={busy}
             onClick={() => {
               key.current = null;
+              setConflict(null);
+              setConflictLocal(null);
               setPhase("locked");
               setCode("");
               setPhrase("");
