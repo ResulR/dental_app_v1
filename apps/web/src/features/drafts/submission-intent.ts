@@ -151,6 +151,28 @@ export async function markSubmissionAttempt(
   );
   return { ...value, revision };
 }
+// Only a confirmed submission may replace the encrypted request with a receipt.
+export function confirmedSubmissionValue(
+  current: StoredSubmission,
+  request: SubmissionRequest,
+  reply: SubmissionReply,
+): StoredSubmission | null {
+  if (reply.kind !== "submitted") return null;
+  return {
+    ...current,
+    state: "settled",
+    request: null,
+    reply,
+    ...(request.draft_id && request.draft_revision
+      ? {
+          linked_draft: {
+            draft_id: request.draft_id,
+            draft_revision: request.draft_revision,
+          },
+        }
+      : {}),
+  };
+}
 export async function recordSubmissionReply(
   context: Context,
   request: SubmissionRequest,
@@ -170,21 +192,8 @@ export async function recordSubmissionReply(
       throw new Error("SUBMISSION_INTENT_CONFLICT");
     return current;
   }
-  // Officially submitted orders must not remain cached as complete requests.
-  const value: StoredSubmission = {
-    ...current,
-    state: "settled",
-    request: null,
-    reply,
-    ...(reply.kind === "submitted" && request.draft_id && request.draft_revision
-      ? {
-          linked_draft: {
-            draft_id: request.draft_id,
-            draft_revision: request.draft_revision,
-          },
-        }
-      : {}),
-  };
+  const value = confirmedSubmissionValue(current, request, reply);
+  if (!value) return current;
   const revision = await saveLocalDraft(
     context.db,
     context.envelope,

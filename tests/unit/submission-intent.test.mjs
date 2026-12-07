@@ -5,7 +5,10 @@ import {
   sealDraft,
   openDraft,
 } from "../../apps/web/src/features/drafts/vault-crypto.ts";
-import { parseStoredSubmission } from "../../apps/web/src/features/drafts/submission-intent.ts";
+import {
+  parseStoredSubmission,
+  confirmedSubmissionValue,
+} from "../../apps/web/src/features/drafts/submission-intent.ts";
 const account = "90000000-0000-4000-8000-000000000001";
 const request = {
   idempotency_key: "90000000-0000-4000-8000-000000000002",
@@ -156,6 +159,40 @@ test("a linked confirmed receipt retains only draft identity and rejects inconsi
     parseStoredSubmission({
       ...settled,
       reply: { kind: "draft_conflict", persisted: false },
+    }),
+  ).toThrow("SUBMISSION_INTENT_INVALID");
+});
+
+test("a refusal is not a settled submission receipt", () => {
+  const unsettled = {
+    format: 1,
+    state: "uncertain",
+    idempotency_key: request.idempotency_key,
+    request,
+    reply: null,
+  };
+  expect(parseStoredSubmission(unsettled)).toEqual(unsettled);
+  expect(
+    confirmedSubmissionValue(unsettled, request, {
+      kind: "conflict",
+      persisted: false,
+    }),
+  ).toBeNull();
+  const confirmed = confirmedSubmissionValue(unsettled, request, {
+    kind: "submitted",
+    persisted: true,
+    order_id: account,
+    number: "123",
+    received_at: "2026-10-31T10:00:00.000Z",
+    replayed: true,
+  });
+  expect(parseStoredSubmission(confirmed).state).toBe("settled");
+  expect(() =>
+    parseStoredSubmission({
+      ...unsettled,
+      state: "settled",
+      request: null,
+      reply: { kind: "conflict", persisted: false },
     }),
   ).toThrow("SUBMISSION_INTENT_INVALID");
 });
