@@ -32,6 +32,19 @@ export function appendConversationPage(
   };
 }
 
+// Preserve the revision at which the editor was opened. A background refresh must
+// not silently turn an old edit into an update against a newer message version.
+export function editableMessageRevision(
+  editor: { id: string; revision: number } | null,
+  message: { id: string; revision: number; hidden: boolean },
+): number | null {
+  return editor?.id === message.id &&
+    editor.revision === message.revision &&
+    !message.hidden
+    ? editor.revision
+    : null;
+}
+
 type Page = ReturnType<typeof GeneralMessagePageSchema.parse>;
 export function confirmsMutatedMessage(
   page: Page,

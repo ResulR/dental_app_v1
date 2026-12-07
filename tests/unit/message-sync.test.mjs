@@ -7,6 +7,7 @@ import {
   hasAuthorizedConversation,
   contiguousReadThrough,
   confirmsMutatedMessage,
+  editableMessageRevision,
   confirmsReadReceipt,
   mergeMessagePage,
   recoverMessagePage,
@@ -274,4 +275,20 @@ test("a read receipt must belong to the selected conversation and cover the requ
   expect(
     confirmsReadReceipt({ ...receipt, conversation_id: "foreign" }, id, 8),
   ).toBe(false);
+});
+
+test("editing keeps the opened revision despite a background message refresh", () => {
+  const editor = { id, revision: 3 };
+  const original = { id, revision: 3, hidden: false };
+  expect(editableMessageRevision(editor, original)).toBe(3);
+  expect(
+    editableMessageRevision(editor, { ...original, revision: 4 }),
+  ).toBeNull();
+  expect(
+    editableMessageRevision(editor, { ...original, hidden: true }),
+  ).toBeNull();
+  expect(
+    editableMessageRevision(editor, { ...original, id: "foreign" }),
+  ).toBeNull();
+  expect(editableMessageRevision(null, original)).toBeNull();
 });

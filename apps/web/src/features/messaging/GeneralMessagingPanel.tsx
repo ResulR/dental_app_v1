@@ -14,6 +14,7 @@ import {
   hasAuthorizedConversation,
   contiguousReadThrough,
   confirmsMutatedMessage,
+  editableMessageRevision,
   confirmsReadReceipt,
   mergeMessagePage,
   recoverMessagePage,
@@ -60,6 +61,7 @@ export function GeneralMessagingPanel({
     null,
   );
   const [mutating, setMutating] = useState(false);
+  const mutationPending = useRef(false);
   const fetchMessages = orderId ? orderMessages : generalMessages;
   const acknowledge = orderId ? markOrderRead : markGeneralRead;
   const fetchConversations = useCallback(
@@ -505,11 +507,21 @@ export function GeneralMessagingPanel({
       !selected
     )
       return;
+    if (mutationPending.current) return;
+    const editRevision =
+      action === "edit" ? editableMessageRevision(editing, message) : null;
+    if (action === "edit" && editRevision === null) {
+      setNotice(
+        "Mesazhi ndryshoi gjatë redaktimit. Ruani tekstin tuaj dhe hapni sërish ndryshimin pas përditësimit.",
+      );
+      return;
+    }
     if (
       action === "hide" &&
       !window.confirm("Ta fshihni këtë mesazh? Teksti nuk do të shfaqet më.")
     )
       return;
+    mutationPending.current = true;
     const epoch = selectionEpoch.current;
     const conversationId = selected;
     setMutating(true);
@@ -521,7 +533,8 @@ export function GeneralMessagingPanel({
         {
           conversation_id: selected,
           message_id: message.id,
-          expected_revision: message.revision,
+          expected_revision:
+            action === "edit" ? editRevision! : message.revision,
           ...(action === "edit" ? { body: editing?.body ?? "" } : {}),
         },
       );
@@ -565,6 +578,7 @@ export function GeneralMessagingPanel({
         "Nuk dihet nëse ndryshimi u ruajt ose lejet ndryshuan. Mesazhet u fshehën; rifreskoni bisedën para se të provoni sërish.",
       );
     } finally {
+      mutationPending.current = false;
       setMutating(false);
     }
   }
