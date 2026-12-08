@@ -3,6 +3,7 @@ import {
   DeliveryPlanCommandSchema,
   DeliveryPlanContextSchema,
   DeliveryPlanResultSchema,
+  type DeliveryPlanResult,
   DeliveryPlanHistoryQuerySchema,
   DeliveryPlanHistoryPageSchema,
 } from "@dental-lab/contracts";
@@ -48,4 +49,16 @@ export function createDeliveryPlanClient(transport: typeof fetch = fetch) {
       );
     },
   };
+}
+
+export function confirmsDeliveryPlanUpdate(
+  result: DeliveryPlanResult,
+  requestedDate: string | null,
+  expectedLogisticsRevision: number,
+): boolean {
+  return (
+    result.kind === "updated" &&
+    result.planned_delivery_date === requestedDate &&
+    result.logistics_revision === expectedLogisticsRevision + 1
+  );
 }

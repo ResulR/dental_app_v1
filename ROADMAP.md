@@ -2919,6 +2919,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Complément 28/11 :** le calendrier réutilise la fusion paginée du suivi : une commande n’est affichée qu’une fois malgré les chevauchements de pages, un curseur répété termine la pagination, et une variation des droits de détail purge les lignes conservées.
 - **Contrôle 28/11 :** le formulaire de planification refuse un contexte de date appartenant à une autre commande, même si la réponse respecte le schéma ; relecture nécessaire.
+- **Contrôle 08/12 :** après modification de date, le calendrier et le formulaire exigent que le reçu `updated` confirme exactement la date demandée et la révision logistique suivante ; sinon succès refusé, données retirées et relecture manuelle. Contrôles synthétiques et lint ciblé ; réceptions PostgreSQL/navigateur ouvertes.
 
 ### 16.4 — Implémenter ajustement date par glisser-déposer desktop
 

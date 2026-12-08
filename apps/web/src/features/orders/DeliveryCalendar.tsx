@@ -3,7 +3,10 @@ import type {
   OrderTrackingPage,
   DeliveryPlanContext,
 } from "@dental-lab/contracts";
-import { createDeliveryPlanClient } from "./delivery-plan-api.js";
+import {
+  createDeliveryPlanClient,
+  confirmsDeliveryPlanUpdate,
+} from "./delivery-plan-api.js";
 import { DeliveryPlanPanel } from "./DeliveryPlanPanel.js";
 import { Button } from "../../shared/Button.js";
 import {
@@ -179,6 +182,11 @@ function CalendarResults({
         }
         return;
       }
+      if (
+        result.kind === "updated" &&
+        !confirmsDeliveryPlanUpdate(result, target, context.logistics_revision)
+      )
+        throw new Error("DELIVERY_PLAN_RECEIPT_MISMATCH");
       setProposal(null);
       if (result.kind === "updated") onPlanUpdated();
       else {

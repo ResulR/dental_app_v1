@@ -3,7 +3,10 @@ import type {
   DeliveryPlanContext,
   DeliveryPlanHistoryPage,
 } from "@dental-lab/contracts";
-import { createDeliveryPlanClient } from "./delivery-plan-api.js";
+import {
+  createDeliveryPlanClient,
+  confirmsDeliveryPlanUpdate,
+} from "./delivery-plan-api.js";
 import { appendDeliveryPlanHistory } from "./delivery-plan-history.js";
 import { Button } from "../../shared/Button.js";
 const client = createDeliveryPlanClient();
@@ -94,6 +97,15 @@ export function DeliveryPlanPanel({
         signal,
       );
       if (signal.aborted) return;
+      if (
+        result.kind === "updated" &&
+        !confirmsDeliveryPlanUpdate(
+          result,
+          date || null,
+          context.logistics_revision,
+        )
+      )
+        throw new Error("DELIVERY_PLAN_RECEIPT_MISMATCH");
       setContext(null);
       setHistory(null);
       if (result.kind === "updated") onUpdated?.();
