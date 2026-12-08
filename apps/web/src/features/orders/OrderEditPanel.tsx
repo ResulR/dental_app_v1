@@ -11,6 +11,7 @@ import type {
 } from "@dental-lab/contracts";
 import { createCatalogClient } from "../catalog/index.js";
 import { createOrderEditClient } from "./edit-api.js";
+import { appendEditVersionPage } from "./edit-version-page.js";
 import { Button } from "../../shared/Button.js";
 const modifications = createOrderModificationClient();
 const api = createOrderEditClient(),
@@ -107,11 +108,18 @@ export function OrderEditPanel({
       )
         throw new Error("ORDER_CONTEXT_MISMATCH");
       if (!signal.aborted) {
-        setView(next);
-        if (!version_id) setCurrentSnapshot(next);
-        setInput(next.input);
-        setReason("");
-        setAck(false);
+        if (before_version) {
+          if (!view) throw new Error("ORDER_VERSION_HISTORY_CONTEXT");
+          const merged = appendEditVersionPage(view, next, before_version);
+          if (!merged) throw new Error("ORDER_VERSION_HISTORY_CHANGED");
+          setView(merged);
+        } else {
+          setView(next);
+          if (!version_id) setCurrentSnapshot(next);
+          setInput(next.input);
+          setReason("");
+          setAck(false);
+        }
       }
     });
   }
