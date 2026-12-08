@@ -1764,6 +1764,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 10.4 — Implémenter modification directe En attente
 - **Statut :** ◐ Édition versionnée intégrée — fichiers et réceptions différés
+- **Complément 08/12 :** dans le suivi, « Versions plus anciennes » ajoute les pages antérieures sans remplacer la version consultée ni perdre les pages déjà chargées ; commande, version officielle, révision et curseur sont vérifiés avant fusion. Contrôles synthétiques et lint ciblé ; réception navigateur/PostgreSQL ouverte.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Workflow et décisions des commandes
