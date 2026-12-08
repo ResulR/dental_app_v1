@@ -112,6 +112,8 @@ export function OrderTrackingPanel({
       if (pending.current === controller) {
         setPage(null);
         setDetail(null);
+        setDuplicate(null);
+        setChatOrder(null);
         setMessage(
           "Të dhënat nuk u verifikuan. Kontrolloni lidhjen dhe lejet, pastaj ringarkoni.",
         );
@@ -165,6 +167,7 @@ export function OrderTrackingPanel({
         setDisplayedView(parsed.data.view);
         setReadyOnly(ready || (!!after && readyOnly && !archive));
         setDetail(null);
+        setDuplicate(null);
         setChatOrder(null);
         setDeliveredId(null);
         if (archive) {
@@ -212,7 +215,10 @@ export function OrderTrackingPanel({
         const merged = appendOrderHistory(expected, next, before_revision);
         if (!merged) throw new Error("ORDER_HISTORY_CHANGED");
         setDetail((current) => (current === expected ? merged : current));
-      } else setDetail(next);
+      } else {
+        setDetail(next);
+        setDuplicate(null);
+      }
       setChatOrder(null);
     });
   }
