@@ -29,7 +29,7 @@ export function OrderLifecycleActions({
   permissions: ReturnType<
     typeof EffectivePermissionsSchema.parse
   >["permissions"];
-  onFinished: (message: string, deliveredId?: string) => void;
+  onFinished: (message: string, followUpId?: string) => void;
 }) {
   const [context, setContext] = useState<ReturnType<
       typeof OrderLifecycleContextSchema.parse
@@ -47,7 +47,7 @@ export function OrderLifecycleActions({
     },
     [],
   );
-  async function run(work: (signal: AbortSignal) => Promise<void>) {
+  async function run(work: (signal: AbortSignal) => Promise<void>, actionAttempt = false) {
     if (pending.current) return;
     const c = new AbortController();
     pending.current = c;
@@ -61,6 +61,7 @@ export function OrderLifecycleActions({
         setContext(null);
         onFinished(
           "Rezultati nuk u verifikua. Ringarkoni porosinë përpara një veprimi tjetër; nuk ka përsëritje automatike.",
+          actionAttempt ? orderId : undefined,
         );
       }
     } finally {
@@ -116,9 +117,9 @@ export function OrderLifecycleActions({
           : result.kind === "blocked"
             ? reasons[result.reason] + " Ringarkoni porosinë."
             : "Versioni ose statusi ndryshoi. Ringarkoni porosinë.",
-        result.kind === "updated" && action === "deliver" ? orderId : undefined,
+        orderId,
       );
-    });
+    }, true);
   }
   const can = (p: (typeof permissions)[number]) =>
     !clinic && permissions.includes(p);

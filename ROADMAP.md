@@ -1718,6 +1718,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Implémentation16/10 :** voir docs/ORDER_LIFECYCLE.md : cinq actions versionnées, audit/outbox et fermeture/réouverture atomiques. Validation hors ligne avec doublesSQL ; aucune application PostgreSQL ni réception finale.
 
 - **Complément 28/10 :** Vues de travail laboratoire pour commandes Acceptées et En fabrication, selon permissions respectives, reliées à la recherche privée et aux actions de démarrage/finalisation existantes. Tests ciblés hors navigateur ; statut ◐ maintenu.
+- **Complément 10/12 :** après une transition du cycle de vie ou une réponse incertaine, le suivi conserve l’identifiant de la commande et propose sa relecture explicite sous les droits courants, sans rejouer la mutation ; la liste antérieure reste invalidée. Le lien couvre aussi le passage à Terminée, au lieu de la seule livraison. Réception navigateur/PostgreSQL ouverte.
 
 ### 10.2 — Implémenter acceptation/refus initial
 - **Statut :** ◐ API et revue albanaise intégrées — réceptions différées
