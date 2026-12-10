@@ -3026,6 +3026,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 17.1 — Implémenter journal d’audit global propriétaire
 - **Statut :** ◐ Consultation paginée propriétaire intégrée derrière drapeau fermé ; validation PostgreSQL et activation restantes
+- **Complément 10/12 :** la pagination propriétaire conserve les événements déjà affichés et les filtres effectivement appliqués ; recouvrement identique dédupliqué, contradiction refusée et curseur répété arrêté. Drapeau fermé, réception PostgreSQL/navigateur ouverte.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Administration, audit, rétention et conformité

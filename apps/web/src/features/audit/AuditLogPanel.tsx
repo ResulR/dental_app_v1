@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AuditLogPageSchema } from "@dental-lab/contracts";
 import { createAuditClient } from "./audit-api.js";
 import { Button } from "../../shared/Button.js";
+import { appendAuditPage } from "./audit-page.js";
 const read = createAuditClient();
 type Page = ReturnType<typeof AuditLogPageSchema.parse>;
 export function AuditLogPanel() {
@@ -11,6 +12,7 @@ export function AuditLogPanel() {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
+  const applied = useRef<{ action?: string; object_type?: string } | null>(null);
   useEffect(
     () => () => {
       pending.current?.abort();
@@ -18,7 +20,14 @@ export function AuditLogPanel() {
     [],
   );
   async function load(before?: NonNullable<Page["next_before"]>) {
-    if (pending.current) return;
+    if (pending.current || (before && (!page || !applied.current))) return;
+    const expected = page;
+    const criteria = before
+      ? applied.current!
+      : {
+          ...(action.trim() ? { action: action.trim() } : {}),
+          ...(objectType ? { object_type: objectType } : {}),
+        };
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
@@ -26,16 +35,22 @@ export function AuditLogPanel() {
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
       const next = await read(
-        {
-          ...(action.trim() ? { action: action.trim() } : {}),
-          ...(objectType ? { object_type: objectType } : {}),
-          ...(before ? { before } : {}),
-        },
+        { ...criteria, ...(before ? { before } : {}) },
         controller.signal,
       );
-      if (!controller.signal.aborted) setPage(next);
+      if (!controller.signal.aborted) {
+        if (before && expected) {
+          const merged = appendAuditPage(expected, next, before);
+          if (!merged) throw new Error("AUDIT_PAGE_CONFLICT");
+          setPage(merged);
+        } else {
+          applied.current = criteria;
+          setPage(next);
+        }
+      }
     } catch {
       if (pending.current === controller) {
+        applied.current = null;
         setPage(null);
         setMessage(
           "Regjistri nuk u verifikua. Kontrolloni lejet dhe provoni sërish.",
