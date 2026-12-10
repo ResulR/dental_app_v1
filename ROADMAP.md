@@ -2947,6 +2947,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 16.5 — Implémenter Prêts à livrer
 - **Statut :** ◐ Partiel — raccourci laboratoire réservé à `delivery.mark_delivered`, liste serveur filtrée `Terminée`, pagination conservant les pages déjà chargées sous le filtre `Terminée` ; la sélection explicite du lot et son coffre restent montés entre pages, puis sont réinitialisés lors d’une nouvelle recherche et action individuelle existante avec mode/confirmation ; son panneau vérifie maintenant le reçu individuel (commande, version, révision suivante et statut attendu), puis propose un retour direct au suivi après livraison confirmée ; il refuse un contexte étranger avant décision ; le même reçu durable du lot accepte maintenant une seule commande sous drapeau fermé, avec intention chiffrée, relecture/rejeu manuels et retour au suivi ; l’ancienne action individuelle est masquée lorsque ce parcours est activé. Recette PostgreSQL et UX navigateur restent à réaliser. Le 05/12, Chromium isolé non lancé : marge 52 tâches sur le cgroup (48/100), inférieure au prérequis de 64 du scénario navigateur ; aucune réception revendiquée.
+- **Complément 10/12 :** le texte du panneau de remise indique désormais une à dix commandes, conformément à la commande et au reçu durables déjà pris en charge pour une seule. Réception navigateur inchangée.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Planning, livraisons, archives et recherche

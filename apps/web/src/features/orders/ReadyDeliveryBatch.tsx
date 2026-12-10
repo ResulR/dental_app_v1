@@ -348,7 +348,7 @@ export function ReadyDeliveryBatch({
     <section aria-label="Dorëzim në grup">
       <h4>Dorëzim në grup</h4>
       <p>
-        Zgjidhni 2 deri në 10 porosi të gatshme. Lotin e konfirmuar e ruajmë të
+        Zgjidhni 1 deri në 10 porosi të gatshme. Lotin e konfirmuar e ruajmë të
         koduar për rikuperim.
       </p>
       {!ready && (
