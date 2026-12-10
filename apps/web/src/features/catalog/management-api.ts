@@ -41,6 +41,7 @@ export function createCatalogManagementClient(transport: typeof fetch = fetch) {
       const result = CatalogMutationResultSchema.parse(await response.json());
       if (
         signal.aborted ||
+        (result.kind === "applied" && !result.id) ||
         response.status !==
           (result.kind === "applied"
             ? 201
@@ -105,7 +106,11 @@ export function createCatalogManagementClient(transport: typeof fetch = fetch) {
             : result.kind === "invalid"
               ? 400
               : 409;
-      if (signal.aborted || expected !== response.status)
+      if (
+        signal.aborted ||
+        expected !== response.status ||
+        (result.kind === "applied" && result.id !== id)
+      )
         throw new Error("ACCOUNT_STATE_WRITE_UNCERTAIN");
       return result;
     },

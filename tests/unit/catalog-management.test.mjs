@@ -249,6 +249,22 @@ test("history is paginated and scoped; client never retries ambiguous creation",
   expect(transport).toHaveBeenCalledTimes(1);
 });
 
+test("catalog client rejects a confirmed receipt with a missing or foreign reference", async () => {
+  const signal = new globalThis.AbortController().signal;
+  const change = { operation: "remove", expected_revision: 1 };
+  for (const body of [{ kind: "applied" }, { kind: "applied", id: "82000000-0000-4000-8000-000000000002" }]) {
+    const response = async () => new globalThis.Response(JSON.stringify(body), { status: 200 });
+    await expect(createCatalogManagementClient(response).change(id, change, signal))
+      .rejects.toThrow("UNCERTAIN");
+  }
+  const create = async () => new globalThis.Response(JSON.stringify({ kind: "applied" }), { status: 201 });
+  await expect(createCatalogManagementClient(create).create({ kind: "shade", label: "Synthetic" }, signal))
+    .rejects.toThrow("UNCERTAIN");
+  const valid = async () => new globalThis.Response(JSON.stringify({ kind: "applied", id }), { status: 200 });
+  await expect(createCatalogManagementClient(valid).change(id, change, signal))
+    .resolves.toEqual({ kind: "applied", id });
+});
+
 const restriction = {
   operation: "restrict",
   expected_revision: 1,

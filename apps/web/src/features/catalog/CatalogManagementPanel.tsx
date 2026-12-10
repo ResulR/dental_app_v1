@@ -37,6 +37,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
     typeof CatalogImpactsSchema.parse
   > | null>(null);
   const [reason, setReason] = useState("");
+  const [lastAppliedId, setLastAppliedId] = useState<string | null>(null);
   const [previousCursors, setPreviousCursors] = useState<string[]>([]);
   const [currentAfter, setCurrentAfter] = useState<string | undefined>();
   const [page, setPage] = useState<ReturnType<
@@ -84,6 +85,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
     } catch {
       if (pending.current === controller) {
         clear();
+        setLastAppliedId(null);
         setPage(null);
         setMessage(
           "Rezultati nuk u konfirmua. Ringarkoni katalogun dhe kontrolloni historikun para se të përsërisni veprimin.",
@@ -100,6 +102,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
   async function load(after?: string, previous: string[] = []) {
     if (pending.current) return;
     clear();
+    setLastAppliedId(null);
     setPage(null);
     await run(async (signal) => {
       const result = await api.list(signal, after);
@@ -112,6 +115,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
   }
   async function select(id: string) {
     if (pending.current) return;
+    setLastAppliedId(null);
     clear();
     await run(async (signal) => {
       const result = await api.profile(id, signal);
@@ -171,6 +175,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
       if (signal.aborted) return;
       clear();
       setPage(null);
+      setLastAppliedId(result?.kind === "applied" ? result.id ?? null : null);
       setMessage(
         result?.kind === "applied"
           ? "Ndryshimi u ruajt. Ringarkoni katalogun."
@@ -201,6 +206,7 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
         disabled={busy}
         onClick={() => {
           clear();
+          setLastAppliedId(null);
           setActive(true);
           setState("available");
         }}
@@ -208,6 +214,11 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
         Referencë e re
       </Button>
       {message && <p role="status">{message}</p>}
+      {lastAppliedId && (
+        <Button disabled={busy} onClick={() => void select(lastAppliedId)}>
+          Rilexo referencën e ndryshuar dhe historikun
+        </Button>
+      )}
       {page && (
         <>
           <ul>
