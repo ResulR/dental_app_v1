@@ -1146,6 +1146,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Validation hors ligne :** tests ciblés et contrôles techniques consignés dans EXECUTION_LOG.
 - **Application PostgreSQL :** migration0015 proposée, non exécutée.
 - **Réception finale :** différée ; aucune activation ou validation de production.
+- **Complément 10/12 :** l’historique du profil conserve ses pages antérieures lors de « plus anciennes », retire les doublons identiques et refuse une révision contradictoire ou un échec de relecture ; réception navigateur/PostgreSQL toujours ouverte.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Authentification, comptes et gouvernance

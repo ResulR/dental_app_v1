@@ -8,6 +8,7 @@ import type {
 } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
 import { createClinicProfileClient } from "./profile-api.js";
+import { appendClinicProfileHistory } from "./profile-history-page.js";
 const api = createClinicProfileClient();
 export function ClinicProfilePanel({ clinicId }: { clinicId?: string } = {}) {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -78,20 +79,27 @@ export function ClinicProfilePanel({ clinicId }: { clinicId?: string } = {}) {
     }
   }
   async function loadHistory(before?: number) {
-    if (!profile || pending.current) return;
+    if (!profile || pending.current || (before && !history)) return;
+    const expected = history;
     const controller = new AbortController();
     pending.current = controller;
     const timer = setTimeout(() => controller.abort(), 8000);
     setBusy(true);
-    setHistory(null);
+    if (!before) setHistory(null);
     try {
       const result = await api.history(profile.id, controller.signal, before);
       if (pending.current !== controller) return;
-      setHistory(result);
-      if (!result) setMessage("Historiku nuk është i disponueshëm.");
+      if (!result) throw new Error("PROFILE_HISTORY_UNAVAILABLE");
+      if (before && expected) {
+        const merged = appendClinicProfileHistory(expected, result, before);
+        if (!merged) throw new Error("PROFILE_HISTORY_CONFLICT");
+        setHistory(merged);
+      } else setHistory(result);
     } catch {
-      if (pending.current === controller)
-        setMessage("Historiku nuk u ngarkua.");
+      if (pending.current === controller) {
+        setHistory(null);
+        setMessage("Historiku nuk u verifikua. Kontrolloni lejet dhe ringarkoni.");
+      }
     } finally {
       clearTimeout(timer);
       if (pending.current === controller) {
