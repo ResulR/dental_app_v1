@@ -1844,6 +1844,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 10.8 — Implémenter annulation sur demande Acceptée
 - **Statut :** ◐ Demande et décision d’annulation intégrées ; l’interface refuse un contexte ou reçu d’une autre commande avant action/confirmation — réceptions différées
+- **Complément 10/12 :** la pagination des décisions d’annulation conserve les pages chargées, déduplique les demandes, bloque un curseur obsolète ou une autre commande et arrête un curseur répété ; une relecture invalide retire l’historique local. Contrôles synthétiques et lint ciblé ; réception navigateur/PostgreSQL ouverte.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Workflow et décisions des commandes

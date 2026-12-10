@@ -5,6 +5,7 @@ import type {
   EffectivePermissionsSchema,
 } from "@dental-lab/contracts";
 import { createOrderRequestClient } from "./request-api.js";
+import { appendCancellationHistory } from "./cancellation-history-page.js";
 import { Button } from "../../shared/Button.js";
 const api = createOrderRequestClient();
 export function OrderRequestActions({
@@ -89,19 +90,9 @@ export function OrderRequestActions({
     await run(async (signal) => {
       const result = await api.history(orderId, signal, before);
       if (signal.aborted) return;
-      setHistory((previous) =>
-        before && previous
-          ? {
-              ...result,
-              items: [
-                ...previous.items,
-                ...result.items.filter(
-                  (item) => !previous.items.some((old) => old.id === item.id),
-                ),
-              ],
-            }
-          : result,
-      );
+      const merged = appendCancellationHistory(history, result, before);
+      if (!merged) throw new Error("CANCELLATION_HISTORY_CHANGED");
+      setHistory(merged);
       setMessage("");
     });
   }
