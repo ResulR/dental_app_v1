@@ -163,7 +163,7 @@ export function OrderRetouchForm({
     },
     [],
   );
-  async function run(fn: (signal: AbortSignal) => Promise<void>) {
+  async function run(fn: (signal: AbortSignal) => Promise<void>, clearSourceOnError = false) {
     if (pending.current) return;
     const c = new AbortController();
     pending.current = c;
@@ -173,6 +173,7 @@ export function OrderRetouchForm({
       await fn(c.signal);
     } catch {
       if (pending.current === c) {
+        if (clearSourceOnError) setSource(null);
         setUncertain(intent.current !== null);
         setMessage(
           intent.current
@@ -204,7 +205,7 @@ export function OrderRetouchForm({
       setDescription("");
       setAck(false);
       setMessage("");
-    });
+    }, true);
   }
   async function loadCatalog(kind: Kind, next = false) {
     await run(async (signal) => {
@@ -306,7 +307,7 @@ export function OrderRetouchForm({
         r.kind === "conflict"
       )
         setSource(null);
-    });
+    }, true);
   }
   return (
     <div>

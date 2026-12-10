@@ -2014,6 +2014,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 ### 11.1 — Implémenter initiation depuis commande livrée
 - **Statut :** ◐ Initiation clinique intégrée depuis la liste et le détail autorisé d’un travail livré, avec une seule instance de formulaire par travail ouvert — réceptions différées
+- **Complément 10/12 :** une relecture échouée du travail source retire ses détails du formulaire de retouche ; l’intention chiffrée déjà préparée reste conservée pour vérification manuelle. Réception navigateur de révocation ouverte.
 - **Priorité :** Critique
 - **Catégorie / type :** Implémentation / test
 - **Zone concernée :** Retouches et refabrications
