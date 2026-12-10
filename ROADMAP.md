@@ -1405,6 +1405,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 
 - **Implémentation15/10 :** lecture paginée des trois catégories actives/disponibles, session/droits courants, UI albanaise, contrats stricts et flagCATALOG désactivé. Aucun catalogue/snapshot modifié, aucune migration. Voir docs/CATALOG_READ.md.
+- **Complément 10/12 :** la lecture des pages suivantes conserve les références déjà affichées, déduplique les recouvrements, arrête un curseur répété et refuse une révision contradictoire ; une relecture refusée retire la liste. Recettes SQL/navigateur toujours ouvertes.
 
 ### 8.2 — Implémenter administration des catalogues
 

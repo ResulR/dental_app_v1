@@ -3,6 +3,7 @@ import { CatalogKindSchema } from "@dental-lab/contracts";
 import type { ActiveCatalogPageSchema } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
 import { createCatalogClient } from "./catalog-api.js";
+import { appendActiveCatalogPage } from "./active-catalog-page.js";
 const api = createCatalogClient();
 const labels = {
   material: "Materialet",
@@ -26,18 +27,28 @@ export function CatalogPanel() {
     [],
   );
   async function load(after?: string) {
-    if (pending.current) return;
+    if (pending.current || (after && !page)) return;
+    const expected = page;
     const controller = new AbortController();
     pending.current = controller;
     setBusy(true);
-    setPage(null);
+    if (!after) setPage(null);
     setError(false);
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
       const result = await api.list(kind, controller.signal, after);
-      if (!controller.signal.aborted) setPage(result);
+      if (!controller.signal.aborted) {
+        if (after && expected) {
+          const merged = appendActiveCatalogPage(expected, result, after);
+          if (!merged) throw new Error("CATALOG_PAGE_CONFLICT");
+          setPage(merged);
+        } else setPage(result);
+      }
     } catch {
-      if (pending.current === controller) setError(true);
+      if (pending.current === controller) {
+        setPage(null);
+        setError(true);
+      }
     } finally {
       clearTimeout(timer);
       if (pending.current === controller) {
