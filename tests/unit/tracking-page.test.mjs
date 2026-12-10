@@ -6,7 +6,7 @@ const page = (ids, cursor, can_read_details = true) => ({
 });
 test("tracking pages retain older rows without overlap and stop on repeated cursor", () => {
   const first = page(["a", "b"], "b");
-  expect(appendTrackingPage(first, page(["b", "c"], "c"), "b")).toEqual(page(["a", "b", "c"], "c"));
+  expect(appendTrackingPage(first, page(["b", "c", "c"], "c"), "b")).toEqual(page(["a", "b", "c"], "c"));
   expect(appendTrackingPage(first, page(["b"], "b"), "b")?.next_after).toBeNull();
 });
 test("stale cursor cannot mutate a newer list and changed detail rights discard cached rows", () => {

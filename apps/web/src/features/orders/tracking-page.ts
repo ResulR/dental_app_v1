@@ -9,12 +9,14 @@ export function appendTrackingPage(
   // A changed detail permission invalidates every row retained locally.
   if (previous.can_read_details !== next.can_read_details) return null;
   const seen = new Set(previous.items.map((row) => row.id));
+  const additional = next.items.filter((row) => {
+    if (seen.has(row.id)) return false;
+    seen.add(row.id);
+    return true;
+  });
   return {
     ...next,
-    items: [
-      ...previous.items,
-      ...next.items.filter((row) => !seen.has(row.id)),
-    ],
+    items: [...previous.items, ...additional],
     next_after:
       next.next_after === requestedCursor ? null : next.next_after,
   };
