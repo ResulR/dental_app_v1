@@ -11,6 +11,7 @@ import { confirmsOrderDecision } from "./decision-receipt.js";
 import { Button } from "../../shared/Button.js";
 import { orderStatusLabels } from "./status-labels.js";
 import { LinkedWorkPanel } from "./LinkedWorkPanel.js";
+import { appendOrderReviewPage } from "./order-review-page.js";
 type Page = ReturnType<typeof OrderReviewPageSchema.parse>;
 const api = createOrderDecisionClient();
 const tracking = createOrderTrackingClient();
@@ -89,6 +90,7 @@ export function OrderReviewPanel({
     }
   }
   async function load(after?: string) {
+    const expected = page;
     await run(async (signal) => {
       let next: Page;
       if (orderId) {
@@ -111,11 +113,17 @@ export function OrderReviewPanel({
         });
       } else next = await api.list(signal, after);
       if (!signal.aborted) {
-        setPage(next);
-        setSelected(orderId ?? null);
-        setLinkedDetail(null);
-        setReason("");
-        setConfirm(false);
+        if (after && expected) {
+          const merged = appendOrderReviewPage(expected, next, after);
+          if (!merged) throw new Error("ORDER_REVIEW_PAGE_CONFLICT");
+          setPage(merged);
+        } else {
+          setPage(next);
+          setSelected(orderId ?? null);
+          setLinkedDetail(null);
+          setReason("");
+          setConfirm(false);
+        }
       }
     });
   }
