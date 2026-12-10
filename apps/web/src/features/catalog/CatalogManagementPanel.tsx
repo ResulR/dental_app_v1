@@ -14,6 +14,7 @@ import type {
 } from "@dental-lab/contracts";
 import { Button } from "../../shared/Button.js";
 import { createCatalogManagementClient } from "./management-api.js";
+import { appendCatalogHistory, appendCatalogImpacts } from "./catalog-pages.js";
 const api = createCatalogManagementClient();
 const kinds = { material: "Material", shade: "Ngjyrë", work_type: "Lloj pune" };
 const states = {
@@ -130,21 +131,33 @@ export function CatalogManagementPanel({ owner = false }: { owner?: boolean }) {
     });
   }
   async function historyPage(before?: number) {
-    if (!profile || pending.current) return;
+    if (!profile || pending.current || (before && !history)) return;
     const id = profile.id;
-    setHistory(null);
+    const expected = history;
+    if (!before) setHistory(null);
     await run(async (signal) => {
       const result = await api.history(id, signal, before);
-      if (!signal.aborted) setHistory(result);
+      if (signal.aborted) return;
+      if (before && expected) {
+        const merged = appendCatalogHistory(expected, result, before);
+        if (!merged) throw new Error("CATALOG_HISTORY_CONFLICT");
+        setHistory(merged);
+      } else setHistory(result);
     });
   }
   async function impactsPage(after?: string) {
-    if (!profile || pending.current) return;
+    if (!profile || pending.current || (after && !impacts)) return;
     const id = profile.id;
-    setImpacts(null);
+    const expected = impacts;
+    if (!after) setImpacts(null);
     await run(async (signal) => {
       const result = await api.impacts(id, signal, after);
-      if (!signal.aborted) setImpacts(result);
+      if (signal.aborted) return;
+      if (after && expected) {
+        const merged = appendCatalogImpacts(expected, result, after);
+        if (!merged) throw new Error("CATALOG_IMPACTS_CONFLICT");
+        setImpacts(merged);
+      } else setImpacts(result);
     });
   }
   async function save() {

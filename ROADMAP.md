@@ -1427,6 +1427,7 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Préparation15/10 :** Ajout, édition, disponibilité, retrait courant, permissions actuelles, révisions, historique/audit/outbox intégrés. Références/snapshots préservés ; migration0019 proposée seulement. Voir docs/CATALOG_MANAGEMENT.md.
 - **Complément 10/12 :** un reçu `applied` sans identifiant (création) ou portant une autre référence (modification) est désormais refusé ; après confirmation, un lien explicite relit la référence sous droits courants et donne accès à son historique. Les anciennes commandes restent fondées sur leurs snapshots ; réception SQL/navigateur ouverte.
+- **Complément 10/12 (pagination) :** les pages anciennes de l’historique et les travaux concernés s’ajoutent aux éléments affichés sans doublon ; un chevauchement contradictoire invalide la lecture et un curseur répété arrête la pagination. Les droits sont relus par l’API à chaque page ; réception SQL/navigateur ouverte.
 
 ### 8.3 — Implémenter références indisponibles
 - **Statut :** ◐ Avertissement de soumission et exception motivée intégrés au code — réceptions différées
