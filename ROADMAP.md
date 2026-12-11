@@ -1523,6 +1523,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Implémentation16/10 :** Dépôt transactionnel, reçu idempotent et snapshots serveur reliés au formulaire ; docs/ORDER_SUBMISSION.md. Hors ligne testé, aucune application PostgreSQL ni réception finale.
 
+- **Correctif 12/12 :** Le formulaire clinique refuse désormais un chevauchement contradictoire entre pages du catalogue (libellé ou révision modifiés) : liste incohérente écartée, choix saisi préservé et nouvelle lecture demandée. La teinte reste commune à tous les matériaux (§3) ; prévol et soumission relisent les états sous transaction. Contrôle synthétique ciblé réussi ; réception navigateur/SQL toujours ouverte.
+
 ### 9.2 — Implémenter sélection du matériau, teinte et type
 - **Statut :** ◐ Dépôt clinique API/UI intégré sans pièces jointes — réceptions SQL/navigateur différées
 - **Priorité :** Critique

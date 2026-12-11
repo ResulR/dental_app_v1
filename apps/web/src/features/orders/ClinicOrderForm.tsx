@@ -18,6 +18,7 @@ import type {
   OrderSimilarityResultSchema,
 } from "@dental-lab/contracts";
 import { createCatalogClient } from "../catalog/index.js";
+import { appendActiveCatalogPage } from "../catalog/active-catalog-page.js";
 import { createOrderPreflightClient } from "./preflight-api.js";
 import { createOrderSimilarityClient } from "./similarity-api.js";
 import { Button } from "../../shared/Button.js";
@@ -163,20 +164,27 @@ export function ClinicOrderForm({
         next ? (cursors[kind] ?? undefined) : undefined,
       );
       if (signal.aborted) return;
-      setEntries((previous) => ({
-        ...previous,
-        [kind]: next
-          ? [
-              ...new Map(
-                [...previous[kind], ...page.items].map((item) => [
-                  item.id,
-                  item,
-                ]),
-              ).values(),
-            ]
-          : page.items,
-      }));
-      setCursors((previous) => ({ ...previous, [kind]: page.next_after }));
+      const after = cursors[kind];
+      const merged =
+        next && after
+          ? appendActiveCatalogPage(
+              { items: entries[kind], next_after: after },
+              page,
+              after,
+            )
+          : page;
+      if (!merged) {
+        // A catalog entry changed between pages. Keep the user's choice, but
+        // discard the mixed snapshot and require a fresh authorized read.
+        setEntries((previous) => ({ ...previous, [kind]: [] }));
+        setCursors((previous) => ({ ...previous, [kind]: null }));
+        setMessage(
+          "Katalogu ndryshoi gjatë ngarkimit. Zgjedhja juaj u ruajt; ringarkoni listën dhe kontrollojeni para dërgimit.",
+        );
+        return;
+      }
+      setEntries((previous) => ({ ...previous, [kind]: merged.items }));
+      setCursors((previous) => ({ ...previous, [kind]: merged.next_after }));
     });
   }
   function input() {
