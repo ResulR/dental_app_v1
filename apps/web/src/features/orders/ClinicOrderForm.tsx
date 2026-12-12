@@ -258,13 +258,16 @@ export function ClinicOrderForm({
         // A response can arrive even if the UI timeout raced with it.
         // The same encrypted intention remains available for manual reconciliation.
         if (signal.aborted) return;
-        setSubmission(response);
         try {
           await store.record(request, response);
-          if (response.kind !== "conflict") setIntent(null);
+          setSubmission(response);
+          if (response.kind === "submitted") setIntent(null);
         } catch {
+          // A receipt that conflicts with the encrypted intention is not a
+          // confirmed result for this screen. Retain the exact request.
+          setSubmission(null);
           setMessage(
-            "Përgjigjja e serverit u mor, por ruajtja lokale nuk u konfirmua. Verifikojeni përsëri të njëjtën kërkesë.",
+            "Përgjigjja e serverit nuk u lidh me kërkesën e koduar. Verifikojeni përsëri të njëjtën kërkesë.",
           );
         }
       } catch {

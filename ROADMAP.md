@@ -1642,6 +1642,8 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Complément 28/10 :** Test de réponse perdue après COMMIT dans le double transactionnel : reprise même clé sans seconde commande. PostgreSQL réel et navigateur non reçus ; statut ◐ maintenu.
 - **Interface 28/10 :** Le reçu de dépôt confirmé mène au suivi, numéro serveur prérempli ; recherche explicite, test de rendu réussi. Statut ◐ maintenu.
 
+- **Correctif 12/12 :** Le reçu de création n’est affiché qu’après son association vérifiée à l’intention chiffrée ; une écriture locale échouée ou contradictoire conserve la requête exacte et demande une relecture explicite. Les résultats non persistés ne libèrent plus silencieusement l’intention. Contrôle ciblé hors navigateur ; réceptions SQL/navigateur ouvertes.
+
 ### 9.8 — Implémenter interface récap et suivi clinique
 - **Statut :** ◐ Suivi intégré et testé hors ligne ; la pagination de l’historique conserve les événements déjà chargés, refuse une version courante modifiée et évite les doublons — réceptions SQL/navigateur différées
 - **Priorité :** Critique
