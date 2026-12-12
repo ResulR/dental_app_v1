@@ -1523,8 +1523,6 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 
 - **Implémentation16/10 :** Dépôt transactionnel, reçu idempotent et snapshots serveur reliés au formulaire ; docs/ORDER_SUBMISSION.md. Hors ligne testé, aucune application PostgreSQL ni réception finale.
 
-- **Correctif 12/12 :** Le formulaire clinique refuse désormais un chevauchement contradictoire entre pages du catalogue (libellé ou révision modifiés) : liste incohérente écartée, choix saisi préservé et nouvelle lecture demandée. La teinte reste commune à tous les matériaux (§3) ; prévol et soumission relisent les états sous transaction. Contrôle synthétique ciblé réussi ; réception navigateur/SQL toujours ouverte.
-
 ### 9.2 — Implémenter sélection du matériau, teinte et type
 - **Statut :** ◐ Dépôt clinique API/UI intégré sans pièces jointes — réceptions SQL/navigateur différées
 - **Priorité :** Critique
@@ -1543,6 +1541,10 @@ Une étape ne devient `☑ Validé` qu'avec : **(1)** l'inventaire de l'état in
 - **Préparation16/10 :** Formulaire clinique albanais relié au contrôle serveur/catalogue, sans persistance ni dépôt simulé. Validation partagée et avertissements ; voir docs/ORDER_PREFLIGHT.md. Aucune clôture SQL/navigateur ou dépôt officiel.
 
 - **Implémentation16/10 :** Dépôt transactionnel, reçu idempotent et snapshots serveur reliés au formulaire ; docs/ORDER_SUBMISSION.md. Hors ligne testé, aucune application PostgreSQL ni réception finale.
+
+- **Correctif 12/12 :** Le formulaire clinique refuse désormais un chevauchement contradictoire entre pages du catalogue (libellé ou révision modifiés) : liste incohérente écartée, choix saisi préservé et nouvelle lecture demandée. La teinte reste commune à tous les matériaux (§3) ; prévol et soumission relisent les états sous transaction. Contrôle synthétique ciblé réussi ; réception navigateur/SQL toujours ouverte.
+
+- **Correctif 12/12 :** La reprise locale ou serveur refuse les dents FDI dupliquées au lieu d’en masquer une dans le formulaire ; l’envoi officiel exigeait déjà leur unicité. Brouillon conservé pour correction explicite, sans soumission automatique. Réception navigateur/SQL maintenue ouverte.
 
 ### 9.3 — Implémenter schéma FDI 32 dents et pontiques
 - **Statut :** ◐ Dépôt clinique API/UI intégré sans pièces jointes — réceptions SQL/navigateur différées

@@ -1,4 +1,5 @@
 import { createOrderSubmissionClient } from "./submission-api.js";
+import { uniqueDraftTeeth } from "./unique-draft-teeth.js";
 import {
   OrderSubmissionSchema,
   type OrderSubmissionResultSchema,
@@ -333,7 +334,11 @@ export function ClinicOrderForm({
   }
   function fromServerDraft(raw: ReturnType<typeof DraftPayloadSchema.parse>) {
     const parsed = DraftPayloadSchema.safeParse(raw);
-    if (!parsed.success) return null;
+    if (
+      !parsed.success ||
+      (parsed.data.teeth && !uniqueDraftTeeth(parsed.data.teeth))
+    )
+      return null;
     return {
       format: 1,
       first: parsed.data.patient?.first_name ?? "",
@@ -366,7 +371,8 @@ export function ClinicOrderForm({
       ].every((field) => typeof field === "string") ||
       !Array.isArray(value.teeth) ||
       value.teeth.length > FDI.length ||
-      value.teeth.some((tooth) => !ToothSchema.safeParse(tooth).success)
+      value.teeth.some((tooth) => !ToothSchema.safeParse(tooth).success) ||
+      !uniqueDraftTeeth(value.teeth)
     )
       return false;
     edit();
